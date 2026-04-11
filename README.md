@@ -1,34 +1,66 @@
 # Nanolemming
 
-A complete Lemmings clone in Rust. Built for the [Vibe Check Challenge](https://vibecheckchallenge.com/).
+> A complete Lemmings clone in Rust. **384KB binary** — fits on a quarter of a floppy disk.
 
-**384KB binary** — fits on a floppy disk with room to spare.
+Built for the [Vibe Check Challenge](https://vibecheckchallenge.com/): AI-generated code, all assets embedded, under 1.44MB.
+
+![Nanolemming Title Screen](screenshots/title_anim.gif)
+
+## Gameplay
+
+Guide your lemmings from the entry trapdoor to the exit by assigning them skills. Each level gives you a limited set of abilities and a target number of lemmings to save.
+
+![Dig Down — Level 1](screenshots/gameplay.png)
+*Level 1: "Dig Down" — rolling hills, grass tufts, starfield sky, and a platform to dig through*
+
+![Terrain Detail](screenshots/terrain.png)
+*Sky gradients, twinkling stars, parallax mountains, edge-highlighted terrain with grass*
 
 ## Features
 
-- **24 hand-designed levels** across 5 terrain styles (earth, crystal, fire, stone, snow)
-- **All 8 classic skills**: Climber, Floater, Exploder, Blocker, Builder, Basher, Miner, Digger
-- **Chiptune music engine** with 4-channel synthesis and 3 original songs
-- **Sound effects** for skill assignment, saves, splats, explosions, level complete
-- **Pause-and-assign** — assign skills while the game is paused
-- **Level progression** saved between sessions with completion tracking
-- **Visual effects**: sky gradients, drifting clouds, twinkling stars, parallax mountains, terrain edge highlighting, grass tufts, vignette, screen shake, particle effects, fade transitions
-- **Animated HUD**: skill icons show lemmings performing actions, pulsing selection, builder "running out" warning
-- **Quality of life**: R to restart, Space to fast-forward, right-click to cycle targets, difficulty indicators, "can't win" detection, floating "+1" save popups
+**Gameplay**
+- 24 hand-designed levels across 5 terrain styles (earth, crystal, fire, stone, snow)
+- All 8 classic skills: Climber, Floater, Exploder, Blocker, Builder, Basher, Miner, Digger
+- Pause the game and assign skills at your leisure — no frantic clicking
+- Instant restart with `R`, fast-forward with `Space`
+- "Can't win" detection suggests retry when the level becomes unwinnable
+- Progress saved between sessions with per-level completion tracking
+
+**Audio**
+- 4-channel chiptune synthesis engine (square, triangle, noise, pulse waveforms)
+- 3 original songs: upbeat title march, energetic gameplay tune, ethereal dreamscape melody
+- Sound effects: skill assignment blips, save arpeggios, splat bursts, explosion booms, win fanfare
+
+**Visual Polish**
+- Sky gradients with drifting clouds and twinkling stars
+- Parallax scrolling distant mountains (1/4 speed)
+- Terrain edge highlighting with grass tufts
+- Particle effects for explosions, splats, and exit sparkles
+- Screen shake on explosions, pulsing exit glow, vignette
+- 8-frame walk cycle with arm swings
+- Animated trapdoor, countdown overlay, fade transitions
+
+**UI**
+- Skill buttons show animated lemming sprites performing each action
+- Pulsing highlight on selected skill, dimmed empty skills
+- Builder "running out" warning (last 3 bricks change color)
+- Level select with terrain preview thumbnails and difficulty indicators
+- Remaining lemmings counter above trapdoor, floating "+1" save popups
+- Help screen (`H`) with animated guide to all 8 skills
 
 ## Controls
 
 | Key | Action |
 |-----|--------|
-| `1-8` | Select skill |
-| `Left Click` | Assign selected skill to nearest lemming |
-| `Right Click` | Cycle target through nearby lemmings |
-| `P` | Pause (can still assign skills while paused) |
+| `1`-`8` | Select skill (Climber, Floater, Exploder, Blocker, Builder, Basher, Miner, Digger) |
+| `Left Click` | Assign skill to nearest lemming |
+| `Right Click` | Cycle through nearby lemmings |
+| `P` | Pause (skills can be assigned while paused) |
 | `R` | Restart current level |
 | `Space` | Fast-forward (3x speed) |
-| `+/-` | Adjust release rate |
+| `+` / `-` | Adjust lemming release rate |
 | `M` | Toggle music |
-| `H` | Skills guide (from title screen) |
+| `H` | Skills guide (title screen) |
 | `Arrow Keys` | Scroll viewport |
 | `Esc` | Back / Exit |
 
@@ -36,41 +68,79 @@ A complete Lemmings clone in Rust. Built for the [Vibe Check Challenge](https://
 
 ```bash
 cargo build --release
+# Binary: target/release/nanolemming (~384KB)
 ```
 
-### macOS Note
+Requires Rust toolchain. Only dependencies: `minifb` (windowing) and `tinyaudio` (audio output).
 
-If you get a `coreaudio-sys` build error, add to `.cargo/config.toml`:
+### macOS Build Note
+
+If `coreaudio-sys` fails to build, the project includes a `.cargo/config.toml` with the fix. If building on a different machine, ensure this is set:
 
 ```toml
 [env]
 BINDGEN_EXTRA_CLANG_ARGS = "--target=arm64-apple-darwin -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
 ```
 
+### Running Tests
+
+```bash
+cargo test
+# 18 tests: physics, lemming behavior, and level validation
+```
+
 ## Architecture
 
-| Module | Lines | Purpose |
-|--------|-------|---------|
-| `game.rs` | 812 | Game state machine, phase management, event system |
-| `render.rs` | 893 | Software renderer with visual effects |
-| `levels.rs` | 654 | 24 level definitions with automated validation tests |
-| `sprites.rs` | 610 | 8x10 pixel art sprite data (8-frame walk cycle) |
-| `lemming.rs` | 480 | Lemming entity with 8-ability state machine |
-| `audio.rs` | 337 | Chiptune synthesis engine with SFX |
-| `music.rs` | 264 | Song data (3 tracks: title, gameplay, dreamscape) |
-| `font.rs` | 184 | 4x6 bitmap font |
-| `level.rs` | 170 | Terrain data structure and building primitives |
-| `main.rs` | 127 | Window setup, game loop, input/audio integration |
-| `input.rs` | 121 | Framework-specific input polling |
-| `color.rs` | 95 | Terrain palettes and color constants |
-| `physics.rs` | 77 | Collision detection (pure functions) |
-| `ui.rs` | 59 | UI layout constants and hit testing |
+```
+nanolemming (384KB, 5,200 lines)
+├── game.rs      — Game state machine, phase management, event system
+├── render.rs    — Software renderer: terrain, sprites, HUD, effects
+├── lemming.rs   — Lemming entity with 8-ability state machine
+├── levels.rs    — 24 level definitions with automated validation tests
+├── sprites.rs   — 8x10 pixel art sprite data (8-frame walk cycle)
+├── audio.rs     — Chiptune synthesis engine with SFX
+├── music.rs     — Song data (3 tracks: title, gameplay, dreamscape)
+├── level.rs     — Terrain data structure and building primitives
+├── physics.rs   — Collision detection (pure functions, no side effects)
+├── font.rs      — 4x6 bitmap font (ASCII 32-95)
+├── color.rs     — 5 terrain palettes, sky gradients, UI colors
+├── input.rs     — Framework-specific input polling
+├── ui.rs        — UI layout constants and hit testing
+└── main.rs      — Window setup, game loop, input/audio integration
+```
 
-## Tech Stack
+**Key design decisions:**
+- **Software-rendered** at 320x200, scaled 4x (resizable with aspect ratio)
+- **All assets in code** — sprites, music, font, levels are const arrays. No external files.
+- **Zero-allocation render loop** — stack-buffered text formatting, no per-frame heap allocations
+- **Game logic decoupled from framework** — `GameInput` abstraction means game code never touches `minifb`
+- **Pure physics functions** — `has_ground()`, `wall_ahead()`, `step_height()` are stateless and fully testable
 
-- **Rust** with `minifb` (windowing) and `tinyaudio` (audio output)
-- Software-rendered at 320x200, scaled 4x (resizable with aspect ratio)
-- All assets procedurally generated — no external files
-- Zero-allocation render loop (stack-buffered text formatting)
-- Game logic decoupled from framework via `GameInput` abstraction
-- Automated level validation tests (`cargo test`)
+## Level Themes
+
+| # | Name | Style | Skills |
+|---|------|-------|--------|
+| 1 | Dig Down | Earth | Digger |
+| 2 | Bridge Gap | Earth | Builder |
+| 3 | Bash Through | Earth | Basher |
+| 4 | Float Down | Crystal | Floater |
+| 5 | Climb Wall | Earth | Climber |
+| 6 | Crystal Cavern | Crystal | Basher + Digger |
+| 7 | Block N Save | Earth | Blocker |
+| 8 | Mine Away | Fire | Miner |
+| 9 | Multi Skill | Stone | Builder + Basher |
+| 10 | Steel Trap | Stone | Basher + Climber |
+| 11 | Floating Isles | Crystal | Floater + Builder |
+| 12 | Ancient Ruins | Stone | Climber + Builder + Basher |
+| 13 | Volcano | Fire | Mixed |
+| 14 | Mushroom Grove | Earth | Floater + Builder |
+| 15 | Frozen Peak | Snow | Climber + Floater + Builder |
+| 16 | Stairway | Stone | Builder + Floater |
+| 17 | Underground | Crystal | Basher + Digger + Floater |
+| 18 | Dual Paths | Earth | Climber + Builder |
+| 19 | All Skills | Crystal | All 8 skills |
+| 20 | Tower Babel | Stone | Floater + Basher + Digger |
+| 21 | Moonlit Bridge | Stone | Climber + Floater + Builder |
+| 22 | Enchanted | Earth | Climber + Floater + Builder + Basher |
+| 23 | Skyline | Stone | All skills (wide scrolling city) |
+| 24 | Grand Finale | Earth | All skills |
