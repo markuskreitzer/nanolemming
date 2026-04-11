@@ -113,13 +113,13 @@ pub enum GameEvent {
 
 impl GameState {
     pub fn new() -> Self {
-        let levels_unlocked = Self::load_progress();
+        let (levels_unlocked, levels_completed) = Self::load_progress();
         Self {
             phase: GamePhase::Title,
             fade: 0,
             current_level: 0,
             levels_unlocked,
-            levels_completed: 0,
+            levels_completed,
             selected_level: 0,
             terrain: Terrain::new(320, 160),
             lemmings: Vec::new(),
@@ -266,19 +266,26 @@ impl GameState {
     fn save_progress(&self) {
         if let Some(dir) = dirs_path() {
             let _ = std::fs::create_dir_all(&dir);
-            let _ = std::fs::write(dir.join("save.dat"), [self.levels_unlocked as u8]);
+            let mut data = [0u8; 5];
+            data[0] = self.levels_unlocked as u8;
+            data[1..5].copy_from_slice(&self.levels_completed.to_le_bytes());
+            let _ = std::fs::write(dir.join("save.dat"), data);
         }
     }
 
-    fn load_progress() -> usize {
+    fn load_progress() -> (usize, u32) {
         if let Some(dir) = dirs_path() {
             if let Ok(data) = std::fs::read(dir.join("save.dat")) {
-                if let Some(&b) = data.first() {
-                    return (b as usize).min(LEVELS.len() - 1);
-                }
+                let unlocked = data.first().copied().unwrap_or(0) as usize;
+                let completed = if data.len() >= 5 {
+                    u32::from_le_bytes([data[1], data[2], data[3], data[4]])
+                } else {
+                    0
+                };
+                return (unlocked.min(LEVELS.len() - 1), completed);
             }
         }
-        0
+        (0, 0)
     }
 
     fn generate_thumbnails(&mut self) {
@@ -529,6 +536,7 @@ impl GameState {
         let exit_x = self.exit_x;
         let exit_y = self.exit_y;
         let mut splats: Vec<(i16, i16)> = Vec::new();
+        let mut exits: Vec<(i16, i16)> = Vec::new();
 
         for lem in &mut self.lemmings {
             if !lem.alive || lem.state == LState::Dead { continue; }
@@ -546,6 +554,7 @@ impl GameState {
                     lem.state = LState::Exiting;
                     lem.anim_frame = 0;
                     lem.anim_timer = 0;
+                    exits.push((exit_x, exit_y));
                 }
                 // Blocker interaction
                 for &(bx, by) in &blockers {
@@ -563,6 +572,9 @@ impl GameState {
         }
         if !splats.is_empty() {
             self.events.push(GameEvent::LemmingSplatted);
+        }
+        for (ex, ey) in &exits {
+            self.spawn_sparkles(*ex, *ey);
         }
     }
 
@@ -607,8 +619,8 @@ impl GameState {
                 self.levels_completed |= 1 << self.current_level;
                 if self.current_level + 1 > self.levels_unlocked {
                     self.levels_unlocked = (self.current_level + 1).min(LEVELS.len() - 1);
-                    self.save_progress();
                 }
+                self.save_progress();
             } else {
                 self.phase = GamePhase::LevelFailed;
             }
@@ -750,6 +762,22 @@ impl GameState {
                 vx: angle.cos() * speed,
                 vy: angle.sin() * speed - 2.0,
                 life: 20 + (i % 10) as u8,
+                color: colors[(i % colors.len() as u32) as usize],
+            });
+        }
+    }
+
+    fn spawn_sparkles(&mut self, x: i16, y: i16) {
+        let colors = [0x44FF88, 0x88FFAA, 0xFFFF44, 0x88FF44, 0xAAFFCC];
+        for i in 0..12u32 {
+            let angle = (i as f32) * 0.524;
+            let speed = 0.8 + (i % 3) as f32 * 0.4;
+            self.particles.push(Particle {
+                x: x as f32,
+                y: (y - 8) as f32,
+                vx: angle.cos() * speed,
+                vy: angle.sin() * speed - 1.5,
+                life: 15 + (i % 8) as u8,
                 color: colors[(i % colors.len() as u32) as usize],
             });
         }

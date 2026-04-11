@@ -814,6 +814,16 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
         if sbuf.len == 0 { let _ = write!(sbuf, "NONE"); }
         font::draw_text(buf, SCREEN_W, sbuf.as_str(), 5, 178, 0x88AA88);
     }
+
+    // Overall completion progress
+    let total = crate::levels::LEVELS.len() as u32;
+    let completed = (0..total).filter(|&i| game.levels_completed & (1 << i) != 0).count() as u32;
+    if completed > 0 {
+        use core::fmt::Write;
+        let mut pbuf = StackBuf::new();
+        let _ = write!(pbuf, "{}/{} COMPLETE", completed, total);
+        font::draw_text(buf, SCREEN_W, pbuf.as_str(), SCREEN_W - pbuf.len * 5 - 5, 192, 0x668866);
+    }
 }
 
 fn render_level_result(buf: &mut [u32], game: &GameState, success: bool) {
