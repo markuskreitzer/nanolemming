@@ -577,7 +577,7 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
 
 fn render_playing_with_overlay(buf: &mut [u32], game: &GameState) {
     render_playing(buf, game);
-    // Dim the play area slightly (not too dark — you need to see lemmings to assign skills)
+    // Dim the play area
     for y in 0..PLAY_H {
         for x in 0..SCREEN_W {
             let idx = y * SCREEN_W + x;
@@ -585,10 +585,17 @@ fn render_playing_with_overlay(buf: &mut [u32], game: &GameState) {
             buf[idx] = ((c >> 1) & 0x7F7F7F) + 0x101010;
         }
     }
-    // "PAUSED" with instruction
-    let tx = (SCREEN_W - 6 * 5) / 2;
-    font::draw_text(buf, SCREEN_W, "PAUSED", tx, 4, 0xFFFFFF);
-    font::draw_text(buf, SCREEN_W, "CLICK TO ASSIGN SKILLS", 38, 14, 0xAABBCC);
+    // Paused info panel
+    draw_rect(buf, 60, 2, 200, 24, 0x000020);
+    draw_rect_outline(buf, 60, 2, 200, 24, 0x445588);
+    font::draw_text(buf, SCREEN_W, "PAUSED", 130, 5, 0xFFFFFF);
+
+    use core::fmt::Write;
+    let mut sbuf = StackBuf::new();
+    let _ = write!(sbuf, "SAVE {}/{} | CLICK TO ASSIGN | R:RETRY",
+        game.save_requirement, game.total_lemmings);
+    let tx = (SCREEN_W - sbuf.len * 5) / 2;
+    font::draw_text(buf, SCREEN_W, sbuf.as_str(), tx, 16, 0x99AACC);
 }
 
 fn render_help(buf: &mut [u32], game: &GameState) {
