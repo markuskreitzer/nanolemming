@@ -102,7 +102,12 @@ fn update_audio(
                     eng.set_song(&music::TITLE_SONG);
                 }
                 game::GamePhase::Playing | game::GamePhase::Paused => {
-                    eng.set_song(&music::GAMEPLAY_SONG);
+                    // Dreamscape levels (11+) get the ethereal song
+                    if game.current_level >= 10 {
+                        eng.set_song(&music::DREAM_SONG);
+                    } else {
+                        eng.set_song(&music::GAMEPLAY_SONG);
+                    }
                 }
                 game::GamePhase::Quit => {}
             }

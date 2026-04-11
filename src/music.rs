@@ -184,3 +184,81 @@ pub static GAMEPLAY_SONG: [SongRow; 64] = [
     SongRow { notes: [R,           R,           R,            HH] },
     SongRow { notes: [N,           N,           N,            HH] },
 ];
+
+// ============================================================
+// DREAMSCAPE SONG - Gentle, ethereal, A minor
+// ============================================================
+pub static DREAM_SONG: [SongRow; 64] = [
+    // Bar 1: Gentle Am arpeggio
+    SongRow { notes: [sq(69, 160), pw(64, 100), bs(45, 150), R]   }, // A4, E4, A2
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(72, 150), N,           N,            R]   }, // C5
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(76, 140), N,           N,            R]   }, // E5
+    SongRow { notes: [N,           N,           N,            HH]  },
+    // Bar 2
+    SongRow { notes: [sq(74, 160), pw(67, 100), bs(48, 150), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(72, 150), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(69, 140), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    // Bar 3
+    SongRow { notes: [sq(67, 170), pw(64, 110), bs(43, 150), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(69, 160), pw(67, 100), bs(45, 150), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(71, 150), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    // Bar 4
+    SongRow { notes: [sq(72, 180), pw(64, 120), bs(48, 160), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(71, 150), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(69, 140), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    // Bar 5
+    SongRow { notes: [sq(64, 150), pw(60, 100), bs(45, 150), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(67, 140), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(69, 130), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    // Bar 6
+    SongRow { notes: [sq(72, 160), pw(67, 110), bs(48, 150), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(71, 150), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(69, 140), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    // Bar 7
+    SongRow { notes: [sq(67, 140), pw(64, 90),  bs(43, 140), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(64, 130), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(67, 120), N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    // Bar 8
+    SongRow { notes: [sq(69, 170), pw(64, 120), bs(45, 160), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [N,           N,           N,            R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [sq(69, 120), pw(64, 80),  bs(45, 120), R]   },
+    SongRow { notes: [N,           N,           N,            HH]  },
+    SongRow { notes: [R,           R,           R,            R]   },
+    SongRow { notes: [N,           N,           N,            R]   },
+];
