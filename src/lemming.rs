@@ -168,9 +168,9 @@ impl Lemming {
             }
         }
 
-        // Advance animation
+        // Advance animation (every 4 game ticks = 5 frames/sec at 20 ticks/sec)
         self.anim_timer += 1;
-        if self.anim_timer >= 6 {
+        if self.anim_timer >= 4 {
             self.anim_timer = 0;
             self.anim_frame += 1;
         }
