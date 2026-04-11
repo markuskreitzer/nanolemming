@@ -186,19 +186,33 @@ fn darken(c: u32, amt: u32) -> u32 {
 fn render_entry_exit(buf: &mut [u32], game: &GameState) {
     let scroll = game.scroll_x;
 
-    // Draw entry (trapdoor) - box with opening
+    // Draw entry (trapdoor) with open/close animation
     let ex = game.entry_x - scroll - 7;
     let ey = game.entry_y - 14;
+    let releasing = game.lemmings_released < game.total_lemmings;
+    let door_open = releasing && (game.tick_counter / 8) % 4 < 3;
+
+    // Frame
     draw_rect(buf, ex.max(0) as usize, ey.max(0) as usize, 14, 4, color::ENTRY_COLOR);
     draw_rect(buf, ex.max(0) as usize, (ey + 4).max(0) as usize, 4, 8, color::ENTRY_COLOR);
     draw_rect(buf, (ex + 10).max(0) as usize, (ey + 4).max(0) as usize, 4, 8, color::ENTRY_COLOR);
-    // Opening indicator
-    draw_rect(buf, (ex + 4).max(0) as usize, (ey + 4).max(0) as usize, 6, 2, darken(color::ENTRY_COLOR, 30));
-    // Arrow pointing down
-    draw_pixel(buf, ex + 7, ey + 7, 0xFFFF88);
-    draw_pixel(buf, ex + 6, ey + 8, 0xFFFF88);
-    draw_pixel(buf, ex + 7, ey + 8, 0xFFFF88);
-    draw_pixel(buf, ex + 8, ey + 8, 0xFFFF88);
+
+    if door_open {
+        // Door open — dark opening
+        draw_rect(buf, (ex + 4).max(0) as usize, (ey + 4).max(0) as usize, 6, 6, 0x221100);
+        // Flashing release indicator
+        let indicator = if game.tick_counter % 10 < 5 { 0xFFFF44 } else { 0xBBAA22 };
+        draw_pixel(buf, ex + 7, ey + 10, indicator);
+    } else {
+        // Door closed
+        draw_rect(buf, (ex + 4).max(0) as usize, (ey + 4).max(0) as usize, 6, 2, darken(color::ENTRY_COLOR, 30));
+        draw_rect(buf, (ex + 4).max(0) as usize, (ey + 6).max(0) as usize, 6, 4, darken(color::ENTRY_COLOR, 15));
+    }
+    // Arrow
+    draw_pixel(buf, ex + 6, ey + 1, 0xFFFF88);
+    draw_pixel(buf, ex + 7, ey + 1, 0xFFFF88);
+    draw_pixel(buf, ex + 8, ey + 1, 0xFFFF88);
+    draw_pixel(buf, ex + 7, ey + 2, 0xFFFF88);
 
     // Draw exit - archway with pulsing glow
     let xx = game.exit_x - scroll - 7;
@@ -469,17 +483,17 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
         }
     }
 
-    // Distant background silhouette (mountains/hills) — subtle parallax
-    let bg_color = darken(brighten(color::SKY_GRADIENTS[style_idx].1, 10), 5);
-    // Parallax: background scrolls at 1/4 speed
-    let bg_scroll = (game.scroll_x / 4) as usize;
+    // Distant background silhouette — smooth rolling hills with parallax
+    let bg_color = darken(brighten(color::SKY_GRADIENTS[style_idx].1, 12), 3);
+    let bg_scroll = game.scroll_x as f32 * 0.25;
     for x in 0..SCREEN_W {
-        // Generate a rolling hill profile using simple hash
-        let wx = (x + bg_scroll) as u32;
-        let h1 = ((wx.wrapping_mul(37) ^ wx.wrapping_mul(7)) % 25) as usize;
-        let h2 = (((wx / 3).wrapping_mul(53)) % 20) as usize;
-        let height = 130usize.saturating_sub(h1 + h2 / 2);
-        for y in height..PLAY_H.min(145) {
+        let wx = x as f32 + bg_scroll;
+        // Sum of sine waves at different frequencies for natural terrain profile
+        let h = (wx * 0.015).sin() * 15.0
+              + (wx * 0.037).sin() * 8.0
+              + (wx * 0.08).sin() * 4.0;
+        let height = (125.0 - h) as usize;
+        for y in height..PLAY_H.min(148) {
             if !game.terrain.is_solid(x as i16 + game.scroll_x, y as i16) {
                 buf[y * SCREEN_W + x] = bg_color;
             }
@@ -644,6 +658,10 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
             let name = crate::levels::LEVELS[i].name;
             let end = name.len().min(10);
             font::draw_text(buf, SCREEN_W, &name[..end], x + 2, y + ch - 7, 0xDDDDDD);
+            // Completion star
+            if i < 32 && game.levels_completed & (1 << i) != 0 {
+                font::draw_text(buf, SCREEN_W, "*", x + cw - 6, y + 2, 0xFFDD44);
+            }
         } else {
             font::draw_text(buf, SCREEN_W, "LOCKED", x + 2, y + ch - 7, 0x333344);
         }

@@ -57,6 +57,7 @@ pub struct GameState {
     pub fade: u8, // 0=no fade, 1-20=fading in (higher=more visible)
     pub current_level: usize,
     pub levels_unlocked: usize,
+    pub levels_completed: u32, // bitfield: bit N = level N completed
     pub selected_level: usize,
 
     // Playing state
@@ -113,6 +114,7 @@ impl GameState {
             fade: 0,
             current_level: 0,
             levels_unlocked,
+            levels_completed: 0,
             selected_level: 0,
             terrain: Terrain::new(320, 160),
             lemmings: Vec::new(),
@@ -572,6 +574,7 @@ impl GameState {
             if self.lemmings_saved >= self.save_requirement {
                 self.phase = GamePhase::LevelComplete;
                 self.events.push(GameEvent::LevelWon);
+                self.levels_completed |= 1 << self.current_level;
                 if self.current_level + 1 > self.levels_unlocked {
                     self.levels_unlocked = (self.current_level + 1).min(LEVELS.len() - 1);
                     self.save_progress();
