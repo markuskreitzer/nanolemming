@@ -215,6 +215,16 @@ fn render_entry_exit(buf: &mut [u32], game: &GameState) {
     draw_pixel(buf, ex + 8, ey + 1, 0xFFFF88);
     draw_pixel(buf, ex + 7, ey + 2, 0xFFFF88);
 
+    // Remaining lemmings count above trapdoor
+    if game.lemmings_released < game.total_lemmings {
+        use core::fmt::Write;
+        let mut nbuf = StackBuf::new();
+        let remaining = game.total_lemmings - game.lemmings_released;
+        let _ = write!(nbuf, "{}", remaining);
+        font::draw_text(buf, SCREEN_W, nbuf.as_str(),
+            (ex + 4).max(0) as usize, (ey - 7).max(0) as usize, 0xCCCC88);
+    }
+
     // Draw exit - archway with pulsing glow
     let xx = game.exit_x - scroll - 7;
     let xy = game.exit_y - 16;
@@ -340,14 +350,22 @@ fn render_hud(buf: &mut [u32], game: &GameState) {
 
     for (i, name) in crate::ui::SKILL_NAMES.iter().enumerate() {
         let btn_x = ui::BTN_START_X + i * (ui::BTN_W + ui::BTN_GAP);
-        let bg = if i == game.selected_skill {
+        let is_selected = i == game.selected_skill;
+        let has_skill = game.skill_counts[i] > 0;
+
+        let bg = if is_selected {
             color::UI_BUTTON_HOVER
+        } else if !has_skill {
+            darken(color::UI_BUTTON_BG, 15)
         } else {
             color::UI_BUTTON_BG
         };
         draw_rect(buf, btn_x, ui::BTN_Y, ui::BTN_W, ui::BTN_H, bg);
-        if i == game.selected_skill {
-            draw_rect_outline(buf, btn_x, ui::BTN_Y, ui::BTN_W, ui::BTN_H, color::UI_SELECTED);
+        if is_selected {
+            // Pulsing highlight on selected skill
+            let pulse = ((game.tick_counter as f32 / 8.0).sin() * 0.5 + 0.5) as u32;
+            let border = 0xAAAA00 + pulse * 0x555500;
+            draw_rect_outline(buf, btn_x, ui::BTN_Y, ui::BTN_W, ui::BTN_H, border);
         }
 
         // Draw skill icon (lemming performing the action)

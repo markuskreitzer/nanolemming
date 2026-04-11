@@ -75,7 +75,6 @@ pub const LEMMING_FEET: u32 = 0x3355AA;
 pub const UI_BG: u32 = 0x1A1A2C;
 pub const UI_TEXT: u32 = 0xCCCCCC;
 pub const UI_TEXT_HIGHLIGHT: u32 = 0xFFFF88;
-pub const UI_SELECTED: u32 = 0xFFFFFF;
 pub const UI_BUTTON_BG: u32 = 0x3A3A55;
 pub const UI_BUTTON_HOVER: u32 = 0x505080;
 
