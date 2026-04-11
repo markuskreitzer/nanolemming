@@ -506,6 +506,27 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
     render_particles(buf, game);
     render_cursor(buf, game);
     render_hud(buf, game);
+
+    // Countdown overlay
+    if game.countdown > 0 {
+        let secs = (game.countdown / 60) + 1;
+        let label = match secs {
+            1 => "GO!",
+            2 => "READY...",
+            _ => "GET SET...",
+        };
+        let tx = (SCREEN_W - label.len() * 10) / 2;
+        draw_big_text(buf, label, tx, 65, 0xFFFF44);
+        // Level name
+        let name = game.level_name;
+        let nx = (SCREEN_W - name.len() * 5) / 2;
+        font::draw_text(buf, SCREEN_W, name, nx, 55, 0xCCCCCC);
+    }
+
+    // Nuke warning flash
+    if game.nuking && game.tick_counter % 20 < 10 {
+        font::draw_text(buf, SCREEN_W, "NUKE ACTIVE", 105, 2, 0xFF2222);
+    }
 }
 
 fn render_playing_with_overlay(buf: &mut [u32], game: &GameState) {

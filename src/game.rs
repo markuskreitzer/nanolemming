@@ -95,6 +95,7 @@ pub struct GameState {
     pub cheat_msg_timer: u16,
     pub level_thumbnails: Vec<[u32; 48 * 24]>,
     pub events: Vec<GameEvent>,
+    pub countdown: u16, // frames of countdown before lemmings start (0 = active)
 }
 
 #[derive(Clone, Copy)]
@@ -148,6 +149,7 @@ impl GameState {
             cheat_msg_timer: 0,
             level_thumbnails: Vec::new(),
             events: Vec::new(),
+            countdown: 0,
         }
     }
 
@@ -186,7 +188,8 @@ impl GameState {
         self.scroll_x = (self.entry_x - SCREEN_W as i16 / 2).max(0);
 
         self.phase = GamePhase::Playing;
-        self.fade = 20; // Start with screen dark, fade in
+        self.fade = 20;
+        self.countdown = 90; // ~1.5 seconds at 60fps before lemmings start
     }
 
     pub fn update(&mut self, input: &GameInput) {
@@ -467,6 +470,10 @@ impl GameState {
     }
 
     fn release_lemmings(&mut self) {
+        if self.countdown > 0 {
+            self.countdown -= 1;
+            return;
+        }
         self.release_timer += 1;
         // Higher release_rate = shorter interval between lemmings
         let release_interval = 100u16.saturating_sub(self.release_rate as u16).max(5);
