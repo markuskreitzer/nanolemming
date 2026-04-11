@@ -99,7 +99,8 @@ pub struct GameState {
     pub countdown: u16,
     pub flash_msg: &'static str,
     pub flash_timer: u8,
-    pub screen_shake: u8, // intensity, decays each frame
+    pub screen_shake: u8,
+    pub save_popup_timer: u8, // "+1" popup near exit when lemming saved
 }
 
 #[derive(Clone, Copy)]
@@ -157,6 +158,7 @@ impl GameState {
             flash_msg: "",
             flash_timer: 0,
             screen_shake: 0,
+            save_popup_timer: 0,
         }
     }
 
@@ -205,6 +207,7 @@ impl GameState {
         if self.fade > 0 { self.fade -= 1; }
         if self.flash_timer > 0 { self.flash_timer -= 1; }
         if self.screen_shake > 0 { self.screen_shake -= 1; }
+        if self.save_popup_timer > 0 { self.save_popup_timer -= 1; }
         self.cursor_x = input.mouse_x;
         self.cursor_y = input.mouse_y;
 
@@ -600,9 +603,9 @@ impl GameState {
             self.events.push(GameEvent::LemmingExploded);
             self.screen_shake = 8;
         }
-        // Detect newly saved lemmings
         if saved > self.lemmings_saved {
             self.events.push(GameEvent::LemmingSaved);
+            self.save_popup_timer = 30;
         }
         self.lemmings_saved = saved;
         self.lemmings_dead = dead;

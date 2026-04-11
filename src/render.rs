@@ -79,19 +79,19 @@ pub fn render(buf: &mut [u32], game: &GameState) {
 
     // Subtle vignette (darken edges of play area for atmosphere)
     if matches!(game.phase, GamePhase::Playing | GamePhase::Paused) {
+        // Only apply to outer edges using a simpler approach — top/bottom/left/right strips
+        let v_strength = 15u32;
         for y in 0..PLAY_H {
+            let vy = if y < 20 { (20 - y) as u32 } else if y > PLAY_H - 20 { (y - (PLAY_H - 20)) as u32 } else { 0 };
             for x in 0..SCREEN_W {
-                // Distance from center, normalized
-                let dx = (x as i32 - SCREEN_W as i32 / 2).abs() as u32;
-                let dy = (y as i32 - PLAY_H as i32 / 2).abs() as u32;
-                let dist = dx * dx / 64 + dy * dy / 32;
-                let darken_amt = (dist / 40).min(18) as u32;
-                if darken_amt > 2 {
+                let vx = if x < 30 { (30 - x) as u32 } else if x > SCREEN_W - 30 { (x - (SCREEN_W - 30)) as u32 } else { 0 };
+                let amt = ((vx + vy) * v_strength / 30).min(25);
+                if amt > 1 {
                     let idx = y * SCREEN_W + x;
                     let c = buf[idx];
-                    let r = ((c >> 16) & 0xFF).saturating_sub(darken_amt);
-                    let g = ((c >> 8) & 0xFF).saturating_sub(darken_amt);
-                    let b = (c & 0xFF).saturating_sub(darken_amt);
+                    let r = ((c >> 16) & 0xFF).saturating_sub(amt);
+                    let g = ((c >> 8) & 0xFF).saturating_sub(amt);
+                    let b = (c & 0xFF).saturating_sub(amt);
                     buf[idx] = (r << 16) | (g << 8) | b;
                 }
             }
@@ -602,6 +602,17 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
         let name = game.level_name;
         let nx = (SCREEN_W - name.len() * 5) / 2;
         font::draw_text(buf, SCREEN_W, name, nx, 55, 0xCCCCCC);
+    }
+
+    // "+1" popup near exit when lemming saved
+    if game.save_popup_timer > 0 {
+        let ex = game.exit_x - game.scroll_x;
+        let ey = game.exit_y - 25 - (30 - game.save_popup_timer as i16) / 3;
+        if ex > 0 && ex < SCREEN_W as i16 {
+            let alpha = (game.save_popup_timer as u32 * 8).min(255);
+            let c = (alpha / 4) << 16 | (alpha) << 8 | (alpha / 4);
+            font::draw_text(buf, SCREEN_W, "+1", ex.max(0) as usize, ey.max(0) as usize, c);
+        }
     }
 
     // Nuke warning flash
