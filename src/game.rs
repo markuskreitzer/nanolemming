@@ -96,7 +96,9 @@ pub struct GameState {
     pub cheat_msg_timer: u16,
     pub level_thumbnails: Vec<[u32; 48 * 24]>,
     pub events: Vec<GameEvent>,
-    pub countdown: u16, // frames of countdown before lemmings start (0 = active)
+    pub countdown: u16,
+    pub flash_msg: &'static str,
+    pub flash_timer: u8,
 }
 
 #[derive(Clone, Copy)]
@@ -151,6 +153,8 @@ impl GameState {
             level_thumbnails: Vec::new(),
             events: Vec::new(),
             countdown: 0,
+            flash_msg: "",
+            flash_timer: 0,
         }
     }
 
@@ -197,6 +201,7 @@ impl GameState {
         self.events.clear();
         self.tick_counter = self.tick_counter.wrapping_add(1);
         if self.fade > 0 { self.fade -= 1; }
+        if self.flash_timer > 0 { self.flash_timer -= 1; }
         self.cursor_x = input.mouse_x;
         self.cursor_y = input.mouse_y;
 
@@ -448,6 +453,11 @@ impl GameState {
             self.phase = GamePhase::LevelSelect;
             return;
         }
+        // R to restart current level
+        if input.typed_letter == Some(b'R') {
+            self.load_level(self.current_level);
+            return;
+        }
 
         self.update_controls(input);
 
@@ -650,13 +660,21 @@ impl GameState {
     fn try_assign_skill(&mut self, world_x: i16, world_y: i16) {
         let skill = self.selected_skill;
         if self.skill_counts[skill] == 0 {
+            self.flash_msg = "NO SKILLS LEFT";
+            self.flash_timer = 40;
             return;
         }
         if let Some(idx) = self.find_nearest_lemming(world_x, world_y, 15) {
             if self.lemmings[idx].assign_skill(skill) {
                 self.skill_counts[skill] -= 1;
                 self.events.push(GameEvent::SkillAssigned);
+            } else {
+                self.flash_msg = "CAN'T ASSIGN";
+                self.flash_timer = 30;
             }
+        } else {
+            self.flash_msg = "NO LEMMING HERE";
+            self.flash_timer = 30;
         }
     }
 

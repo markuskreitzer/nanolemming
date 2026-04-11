@@ -546,6 +546,13 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
     if game.nuking && game.tick_counter % 20 < 10 {
         font::draw_text(buf, SCREEN_W, "NUKE ACTIVE", 105, 2, 0xFF2222);
     }
+
+    // Flash message (skill assignment feedback)
+    if game.flash_timer > 0 {
+        let msg = game.flash_msg;
+        let tx = (SCREEN_W - msg.len() * 5) / 2;
+        font::draw_text(buf, SCREEN_W, msg, tx, PLAY_H / 2 - 3, 0xFF6644);
+    }
 }
 
 fn render_playing_with_overlay(buf: &mut [u32], game: &GameState) {
@@ -635,7 +642,7 @@ fn render_title(buf: &mut [u32], game: &GameState) {
 
     font::draw_text(buf, SCREEN_W, "1-8: SELECT SKILL", 75, 138, 0x888888);
     font::draw_text(buf, SCREEN_W, "CLICK: ASSIGN TO LEMMING", 48, 148, 0x888888);
-    font::draw_text(buf, SCREEN_W, "P: PAUSE   ESC: BACK", 60, 158, 0x888888);
+    font::draw_text(buf, SCREEN_W, "P:PAUSE ESC:BACK R:RETRY", 40, 158, 0x888888);
     font::draw_text(buf, SCREEN_W, "+/-: RATE   M: MUSIC", 58, 168, 0x888888);
     font::draw_text(buf, SCREEN_W, "SPACE: FAST  RCLICK: CYCLE", 43, 178, 0x666666);
 }

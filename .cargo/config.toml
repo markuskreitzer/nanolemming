@@ -1,2 +1,4 @@
+# macOS: fix coreaudio-sys bindgen build with CommandLineTools SDK
+# Remove or adjust this file for other platforms
 [env]
 BINDGEN_EXTRA_CLANG_ARGS = "--target=arm64-apple-darwin -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"

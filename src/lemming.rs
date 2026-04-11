@@ -280,12 +280,21 @@ impl Lemming {
         // Move up 1 pixel per tick
         self.y -= 1;
 
-        // Check if we've reached the top (no wall ahead at current height)
-        if !terrain.is_solid(self.x + dx * 2, self.y - 3)
-            && !terrain.is_solid(self.x + dx * 2, self.y - 2)
-        {
-            // Step onto the top
-            self.x += dx;
+        // Check if we've reached the top: no wall ahead at head height
+        // Need clear space at y-1 through y-4 ahead to step over
+        let ahead = self.x + dx * 2;
+        let clear_ahead = !terrain.is_solid(ahead, self.y - 1)
+            && !terrain.is_solid(ahead, self.y - 2)
+            && !terrain.is_solid(ahead, self.y - 3);
+
+        if clear_ahead {
+            // Step onto the top — move forward and find ground
+            self.x += dx * 2;
+            // Snap to ground surface on top of the wall
+            for _ in 0..4 {
+                if physics::has_ground(terrain, self.x, self.y) { break; }
+                self.y += 1;
+            }
             self.state = State::Walking;
             self.anim_frame = 0;
             return;
