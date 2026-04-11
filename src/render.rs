@@ -382,7 +382,7 @@ fn render_minimap(buf: &mut [u32], game: &GameState) {
     let map_w = 46;
     let map_h = 14;
 
-    draw_rect(buf, map_x, map_y, map_w, map_h, 0x111122);
+    draw_rect(buf, map_x, map_y, map_w, map_h, 0x0A0A18);
     draw_rect_outline(buf, map_x, map_y, map_w, map_h, 0x444466);
 
     let terrain = &game.terrain;
@@ -390,18 +390,24 @@ fn render_minimap(buf: &mut [u32], game: &GameState) {
         return;
     }
 
-    // Draw terrain overview
+    let style_idx = (game.style as usize).min(color::TERRAIN_PALETTES.len() - 1);
+    let palette = &color::TERRAIN_PALETTES[style_idx];
     let sx = map_w as f32 / terrain.width as f32;
     let sy = map_h as f32 / terrain.height as f32;
 
-    // Sample terrain at regular intervals
     for my in 0..map_h {
         for mx in 0..map_w {
             let tx = (mx as f32 / sx) as usize;
             let ty = (my as f32 / sy) as usize;
             if tx < terrain.width && ty < terrain.height {
-                if terrain.pixels[ty * terrain.width + tx] > 0 {
-                    buf[(map_y + my) * SCREEN_W + map_x + mx] = 0x668866;
+                let mat = terrain.pixels[ty * terrain.width + tx];
+                if mat > 0 {
+                    let c = if mat == crate::level::STEEL {
+                        color::STEEL_COLOR
+                    } else {
+                        darken(palette[(mat as usize).min(palette.len() - 1)], 20)
+                    };
+                    buf[(map_y + my) * SCREEN_W + map_x + mx] = c;
                 }
             }
         }
@@ -412,7 +418,19 @@ fn render_minimap(buf: &mut [u32], game: &GameState) {
     let vw = (SCREEN_W as f32 * sx) as usize;
     draw_rect_outline(buf, map_x + vx, map_y, vw.min(map_w), map_h, 0xFFFFFF);
 
-    // Draw lemming dots
+    // Entry/exit markers
+    let entry_mx = map_x + (game.entry_x as f32 * sx) as usize;
+    let entry_my = map_y + (game.entry_y as f32 * sy) as usize;
+    if entry_mx < map_x + map_w && entry_my < map_y + map_h {
+        buf[entry_my * SCREEN_W + entry_mx] = 0xFFFF44;
+    }
+    let exit_mx = map_x + (game.exit_x as f32 * sx) as usize;
+    let exit_my = map_y + (game.exit_y as f32 * sy) as usize;
+    if exit_mx < map_x + map_w && exit_my < map_y + map_h {
+        buf[exit_my * SCREEN_W + exit_mx] = 0x44FF44;
+    }
+
+    // Lemming dots
     for lem in &game.lemmings {
         if lem.alive && lem.state != LState::Dead {
             let lx = map_x + (lem.x as f32 * sx) as usize;

@@ -193,26 +193,31 @@ fn build_13(t: &mut Terrain) {
     t.fill_rect(312, 40, 8, 120, 2);
 }
 
-// Level 14: "MUSHROOM GROVE" [FIX: entry above mushroom cap]
-// Mushroom 1 cap at y=82. Entry at (58,72) → cap surface at y=82, fall 10px. Safe.
-// But hill(58,82,22) creates terrain UP to y=60. Entry at y=72 IS inside hill.
-// FIX: remove hill, just use rect for cap. Entry above cap rect.
+// Level 14: "MUSHROOM GROVE" — Giant mushrooms with glowing caps
 fn build_14(t: &mut Terrain) {
+    // Mossy ground
     t.fill_rect(0, 150, 320, 10, 1);
-    // Mushroom 1: stem + flat cap (no dome above)
-    t.fill_rect(55, 90, 6, 60, 4);
-    t.fill_rect(35, 82, 46, 8, 1);
-    // Mushroom 2
-    t.fill_rect(150, 110, 8, 40, 4);
-    t.fill_rect(130, 102, 56, 8, 1);
-    // Mushroom 3
-    t.fill_rect(248, 80, 6, 70, 4);
-    t.fill_rect(230, 72, 42, 8, 1);
-    // Ground mushrooms
-    t.fill_rect(10, 145, 3, 5, 4);
-    t.fill_rect(5, 142, 13, 3, 4);
-    t.fill_rect(180, 145, 3, 5, 4);
-    t.fill_rect(175, 142, 13, 3, 4);
+    t.fill_hill(100, 155, 25, 4);
+    t.fill_hill(220, 155, 20, 4);
+    // Giant mushroom 1 (entry) — tall with wide cap
+    t.fill_rect(54, 92, 8, 58, 5);  // stem (darker)
+    t.fill_rect(32, 82, 52, 10, 1); // cap (wide, flat)
+    t.fill_hill(58, 82, 8, 4);      // small dome on top of cap
+    // Giant mushroom 2 — medium
+    t.fill_rect(148, 112, 10, 38, 5);
+    t.fill_rect(126, 102, 58, 10, 1);
+    t.fill_hill(155, 102, 8, 4);
+    // Giant mushroom 3 — tallest
+    t.fill_rect(247, 82, 8, 68, 5);
+    t.fill_rect(227, 72, 48, 10, 1);
+    t.fill_hill(251, 72, 8, 4);
+    // Baby mushrooms on ground
+    t.fill_rect(10, 146, 3, 4, 5);
+    t.fill_rect(6, 143, 11, 3, 4);
+    t.fill_rect(180, 146, 3, 4, 5);
+    t.fill_rect(176, 143, 11, 3, 4);
+    t.fill_rect(300, 147, 2, 3, 5);
+    t.fill_rect(297, 144, 8, 3, 4);
 }
 
 // Level 15: "FROZEN PEAK" [FIX: connected path, more floaters]
@@ -335,24 +340,39 @@ fn build_21(t: &mut Terrain) {
     t.fill_rect(55, 155, 210, 5, 6);
 }
 
-// Level 22: "ENCHANTED" [FIX: exit at ground level between trees]
+// Level 22: "ENCHANTED" — Lush forest with tree platforms
 fn build_22(t: &mut Terrain) {
+    // Rich ground with rolling hills
     t.fill_rect(0, 145, 320, 15, 1);
-    // Tree 1
-    t.fill_rect(48, 70, 10, 75, 2);
-    t.fill_circle(53, 60, 25, 4);
-    t.fill_circle(53, 55, 20, 4);
-    // Tree 2
-    t.fill_rect(178, 55, 12, 90, 2);
-    t.fill_circle(184, 45, 30, 4);
-    t.fill_circle(184, 40, 24, 4);
-    // Tree 3
+    t.fill_hill(50, 145, 25, 1);
+    t.fill_hill(150, 145, 30, 1);
+    t.fill_hill(260, 145, 22, 1);
+    // Tree 1: ancient oak
+    t.fill_rect(48, 75, 10, 70, 2);
+    t.fill_circle(53, 60, 28, 4);
+    t.fill_circle(53, 52, 22, 4);
+    t.fill_circle(40, 65, 15, 4);
+    // Tree 2: giant redwood
+    t.fill_rect(175, 50, 14, 95, 2);
+    t.fill_circle(182, 38, 32, 4);
+    t.fill_circle(182, 30, 26, 4);
+    t.fill_circle(165, 48, 18, 4);
+    t.fill_circle(200, 50, 16, 4);
+    // Tree 3: birch
     t.fill_rect(278, 85, 8, 60, 2);
-    t.fill_circle(282, 78, 18, 4);
-    // Roots
-    t.fill_hill(53, 145, 20, 2);
-    t.fill_hill(184, 145, 25, 2);
-    t.fill_hill(282, 145, 15, 2);
+    t.fill_circle(282, 75, 20, 4);
+    t.fill_circle(282, 68, 16, 4);
+    // Exposed roots (walkable slopes)
+    t.fill_hill(53, 145, 22, 2);
+    t.fill_slope(60, 140, 30, -10, 4, 2);
+    t.fill_hill(182, 145, 28, 2);
+    t.fill_slope(195, 138, 25, -8, 4, 2);
+    t.fill_hill(282, 145, 18, 2);
+    // Mushrooms on ground
+    t.fill_rect(120, 142, 3, 3, 5);
+    t.fill_rect(117, 139, 9, 3, 5);
+    t.fill_rect(220, 143, 2, 2, 5);
+    t.fill_rect(218, 141, 6, 2, 5);
 }
 
 // Level 23: "SKYLINE" — Wide city skyline to traverse
