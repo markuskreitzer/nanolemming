@@ -1,0 +1,473 @@
+use crate::level::Terrain;
+use crate::physics;
+
+pub const MAX_FALL_SAFE: u8 = 40;
+pub const BUILDER_STEPS: u8 = 12;
+pub const EXPLODE_TICKS: u16 = 100; // 5 seconds at 20 game ticks/sec
+pub const EXPLODE_RADIUS: u16 = 14;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum State {
+    Walking,
+    Falling,
+    Climbing,
+    Floating,
+    Building,
+    Bashing,
+    Mining,
+    Digging,
+    Blocking,
+    Dying,
+    Exiting,
+    Dead,
+}
+
+impl State {
+    pub fn sprite_index(self) -> usize {
+        match self {
+            State::Walking => 0,
+            State::Falling => 1,
+            State::Climbing => 2,
+            State::Floating => 3,
+            State::Building => 4,
+            State::Bashing => 5,
+            State::Mining => 6,
+            State::Digging => 7,
+            State::Blocking => 8,
+            State::Dying => 10,
+            State::Exiting => 11,
+            State::Dead => 0,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Dir {
+    Left,
+    Right,
+}
+
+impl Dir {
+    pub fn dx(self) -> i16 {
+        match self {
+            Dir::Left => -1,
+            Dir::Right => 1,
+        }
+    }
+
+    pub fn flip(self) -> Dir {
+        match self {
+            Dir::Left => Dir::Right,
+            Dir::Right => Dir::Left,
+        }
+    }
+}
+
+pub const PERM_CLIMBER: u8 = 0x01;
+pub const PERM_FLOATER: u8 = 0x02;
+
+pub struct Lemming {
+    pub x: i16,
+    pub y: i16,  // y is the bottom of the lemming (feet position)
+    pub state: State,
+    pub dir: Dir,
+    pub permanent_skills: u8,
+    pub fall_distance: u8,
+    pub anim_frame: u8,
+    pub anim_timer: u8,
+    pub action_counter: u8,
+    pub explode_timer: u16,
+    pub alive: bool,
+    pub saved: bool,
+}
+
+impl Lemming {
+    pub fn new(x: i16, y: i16) -> Self {
+        Self {
+            x,
+            y,
+            state: State::Falling,
+            dir: Dir::Right,
+            permanent_skills: 0,
+            fall_distance: 0,
+            anim_frame: 0,
+            anim_timer: 0,
+            action_counter: 0,
+            explode_timer: 0,
+            alive: true,
+            saved: false,
+        }
+    }
+
+    pub fn is_climber(&self) -> bool {
+        self.permanent_skills & PERM_CLIMBER != 0
+    }
+
+    pub fn is_floater(&self) -> bool {
+        self.permanent_skills & PERM_FLOATER != 0
+    }
+
+    pub fn is_targetable(&self) -> bool {
+        self.alive && self.state != State::Dead && self.state != State::Dying && self.state != State::Exiting
+    }
+
+    pub fn assign_skill(&mut self, skill: usize) -> bool {
+        match skill {
+            0 => { // Climber (permanent, stackable)
+                if self.permanent_skills & PERM_CLIMBER != 0 { return false; }
+                self.permanent_skills |= PERM_CLIMBER;
+                true
+            }
+            1 => { // Floater (permanent, stackable)
+                if self.permanent_skills & PERM_FLOATER != 0 { return false; }
+                self.permanent_skills |= PERM_FLOATER;
+                true
+            }
+            2 => { // Exploder (starts countdown)
+                if self.explode_timer > 0 { return false; }
+                self.explode_timer = EXPLODE_TICKS;
+                true
+            }
+            3 => self.activate_action(State::Blocking),
+            4 => self.activate_action(State::Building),
+            5 => self.activate_action(State::Bashing),
+            6 => self.activate_action(State::Mining),
+            7 => self.activate_action(State::Digging),
+            _ => false,
+        }
+    }
+
+    /// Transition to an action state. Only works if currently walking
+    /// and not already in the target state.
+    fn activate_action(&mut self, target: State) -> bool {
+        if self.state == target || self.state != State::Walking {
+            return false;
+        }
+        self.state = target;
+        self.action_counter = 0;
+        self.anim_frame = 0;
+        self.anim_timer = 0;
+        true
+    }
+
+    pub fn update(&mut self, terrain: &mut Terrain) {
+        if !self.alive || self.state == State::Dead {
+            return;
+        }
+
+        // Handle exploder countdown
+        if self.explode_timer > 0 {
+            self.explode_timer -= 1;
+            if self.explode_timer == 0 {
+                // Explode!
+                terrain.remove_circle(self.x, self.y - 5, EXPLODE_RADIUS);
+                self.state = State::Dying;
+                self.anim_frame = 0;
+                self.anim_timer = 0;
+                return;
+            }
+        }
+
+        // Advance animation
+        self.anim_timer += 1;
+        if self.anim_timer >= 6 {
+            self.anim_timer = 0;
+            self.anim_frame += 1;
+        }
+
+        match self.state {
+            State::Walking => self.update_walking(terrain),
+            State::Falling => self.update_falling(terrain),
+            State::Climbing => self.update_climbing(terrain),
+            State::Floating => self.update_floating(terrain),
+            State::Building => self.update_building(terrain),
+            State::Bashing => self.update_bashing(terrain),
+            State::Mining => self.update_mining(terrain),
+            State::Digging => self.update_digging(terrain),
+            State::Blocking => self.update_blocking(),
+            State::Dying => self.update_dying(),
+            State::Exiting => self.update_exiting(),
+            State::Dead => {}
+        }
+
+        // Out of bounds check
+        if self.y > terrain.height as i16 + 20 || self.x < -20 || self.x > terrain.width as i16 + 20 {
+            self.alive = false;
+            self.state = State::Dead;
+        }
+    }
+
+    fn update_walking(&mut self, terrain: &Terrain) {
+        let dx = self.dir.dx();
+
+        // Check for ground
+        if !physics::has_ground(terrain, self.x, self.y) {
+            self.state = State::Falling;
+            self.fall_distance = 0;
+            return;
+        }
+
+        // Try to move forward
+        let next_x = self.x + dx;
+
+        // Check for wall ahead
+        if physics::wall_ahead(terrain, self.x, self.y, dx) {
+            // If climber, start climbing
+            if self.is_climber() {
+                self.state = State::Climbing;
+                self.anim_frame = 0;
+                self.anim_timer = 0;
+                return;
+            }
+            // Otherwise turn around
+            self.dir = self.dir.flip();
+            return;
+        }
+
+        // Check for step up
+        let step = physics::step_height(terrain, self.x, self.y, dx);
+        if step > 0 {
+            self.y -= step;
+        }
+
+        // Move forward
+        self.x = next_x;
+
+        // Snap to ground (walk down slopes)
+        if !physics::has_ground(terrain, self.x, self.y)
+            && physics::has_ground(terrain, self.x, self.y + 1)
+        {
+            self.y += 1;
+        } else if !physics::has_ground(terrain, self.x, self.y)
+            && physics::has_ground(terrain, self.x, self.y + 2)
+        {
+            self.y += 2;
+        }
+    }
+
+    fn update_falling(&mut self, terrain: &Terrain) {
+        // Fall speed: 2 pixels per tick
+        for _ in 0..2 {
+            if physics::has_ground(terrain, self.x, self.y) {
+                // Landed
+                if self.fall_distance > MAX_FALL_SAFE && !self.is_floater() {
+                    self.state = State::Dying;
+                    self.anim_frame = 0;
+                    self.anim_timer = 0;
+                } else {
+                    self.state = State::Walking;
+                    self.fall_distance = 0;
+                    self.anim_frame = 0;
+                }
+                return;
+            }
+            self.y += 1;
+            self.fall_distance = self.fall_distance.saturating_add(1);
+
+            // Check if floater should deploy
+            if self.is_floater() && self.fall_distance > 16 {
+                self.state = State::Floating;
+                self.anim_frame = 0;
+                self.anim_timer = 0;
+                return;
+            }
+        }
+    }
+
+    fn update_climbing(&mut self, terrain: &Terrain) {
+        let dx = self.dir.dx();
+
+        // Move up 1 pixel per tick
+        self.y -= 1;
+
+        // Check if we've reached the top (no wall ahead at current height)
+        if !terrain.is_solid(self.x + dx * 2, self.y - 3)
+            && !terrain.is_solid(self.x + dx * 2, self.y - 2)
+        {
+            // Step onto the top
+            self.x += dx;
+            self.state = State::Walking;
+            self.anim_frame = 0;
+            return;
+        }
+
+        // Check for ceiling (can't climb further)
+        if terrain.is_solid(self.x, self.y - 10) || terrain.is_solid(self.x - 1, self.y - 10) {
+            self.dir = self.dir.flip();
+            self.state = State::Falling;
+            self.fall_distance = 0;
+            self.anim_frame = 0;
+        }
+    }
+
+    fn update_floating(&mut self, terrain: &Terrain) {
+        // Float down slowly: 1 pixel every 2 ticks
+        if self.anim_timer % 2 == 0 {
+            if physics::has_ground(terrain, self.x, self.y) {
+                self.state = State::Walking;
+                self.fall_distance = 0;
+                self.anim_frame = 0;
+                return;
+            }
+            self.y += 1;
+        }
+    }
+
+    fn update_building(&mut self, terrain: &mut Terrain) {
+        // Every 8 ticks, place a brick and step forward+up
+        if self.anim_timer == 0 && self.anim_frame % 2 == 0 {
+            let dx = self.dir.dx();
+            let brick_y = self.y - 1;
+
+            // Place a 6-pixel-wide brick ahead
+            for i in 0..6 {
+                let bx = self.x + dx * i;
+                if !terrain.is_solid(bx, brick_y) {
+                    terrain.set(bx, brick_y, 3); // use material 3 for built terrain
+                }
+            }
+
+            // Step forward and up
+            self.x += dx * 2;
+            self.y -= 1;
+            self.action_counter += 1;
+
+            // Check for ceiling
+            if physics::ceiling_above(terrain, self.x, self.y) {
+                self.state = State::Walking;
+                self.anim_frame = 0;
+                return;
+            }
+
+            // Check if done
+            if self.action_counter >= BUILDER_STEPS {
+                self.state = State::Walking;
+                self.anim_frame = 0;
+            }
+        }
+    }
+
+    fn update_bashing(&mut self, terrain: &mut Terrain) {
+        // Every 4 ticks, remove terrain ahead and advance
+        if self.anim_timer == 0 {
+            let dx = self.dir.dx();
+
+            // Check if there's terrain to bash
+            if !physics::terrain_ahead_column(terrain, self.x, self.y, dx, 8) {
+                self.state = State::Walking;
+                self.anim_frame = 0;
+                return;
+            }
+
+            // Check for steel
+            let check_x = self.x + dx * 2;
+            if physics::steel_in_region(terrain, check_x, self.y - 8, 2, 8) {
+                self.dir = self.dir.flip();
+                self.state = State::Walking;
+                self.anim_frame = 0;
+                return;
+            }
+
+            // Remove terrain in a column ahead (body height, preserve ground)
+            for dy in 1..10 {
+                for d in 1..=3 {
+                    terrain.remove(self.x + dx * d, self.y - dy);
+                }
+            }
+
+            // Move forward
+            self.x += dx;
+
+            // Check for ground
+            if !physics::has_ground(terrain, self.x, self.y) {
+                self.state = State::Falling;
+                self.fall_distance = 0;
+                self.anim_frame = 0;
+            }
+        }
+    }
+
+    fn update_mining(&mut self, terrain: &mut Terrain) {
+        // Every 4 ticks, remove terrain diagonally and advance
+        if self.anim_timer == 0 && self.anim_frame % 2 == 0 {
+            let dx = self.dir.dx();
+
+            // Check for steel below and ahead
+            if physics::steel_in_region(terrain, self.x + dx, self.y, 2, 2) {
+                self.state = State::Walking;
+                self.anim_frame = 0;
+                return;
+            }
+
+            // Remove terrain in a diagonal pattern
+            for dy in 0..3 {
+                for d in 0..3 {
+                    terrain.remove(self.x + dx * d, self.y + dy);
+                    terrain.remove(self.x + dx * d - 1, self.y + dy);
+                }
+            }
+
+            // Move forward and down
+            self.x += dx;
+            self.y += 2;
+
+            // Check if we've broken through
+            if !physics::has_ground(terrain, self.x, self.y) {
+                self.state = State::Falling;
+                self.fall_distance = 0;
+                self.anim_frame = 0;
+            }
+        }
+    }
+
+    fn update_digging(&mut self, terrain: &mut Terrain) {
+        // Every 4 ticks, remove terrain below and move down
+        if self.anim_timer == 0 && self.anim_frame % 2 == 0 {
+            // Check for steel directly below
+            if terrain.is_steel(self.x - 2, self.y) || terrain.is_steel(self.x + 2, self.y) {
+                self.state = State::Walking;
+                self.anim_frame = 0;
+                return;
+            }
+
+            // Remove a row of terrain below the lemming
+            for dx in -4..=4 {
+                terrain.remove(self.x + dx, self.y);
+            }
+
+            // Move down
+            self.y += 1;
+
+            // Check if we've broken through (no ground on sides either)
+            if !physics::has_ground(terrain, self.x, self.y)
+                && !terrain.is_solid(self.x - 2, self.y)
+                && !terrain.is_solid(self.x + 2, self.y)
+            {
+                self.state = State::Falling;
+                self.fall_distance = 0;
+                self.anim_frame = 0;
+            }
+        }
+    }
+
+    fn update_blocking(&mut self) {
+        // Blocker just stands there. Other lemmings interact with it in the game update.
+    }
+
+    fn update_dying(&mut self) {
+        // Play death animation, then die
+        if self.anim_frame >= 8 {
+            self.alive = false;
+            self.state = State::Dead;
+        }
+    }
+
+    fn update_exiting(&mut self) {
+        // Play exit animation, then remove
+        if self.anim_frame >= 8 {
+            self.alive = false;
+            self.saved = true;
+            self.state = State::Dead;
+        }
+    }
+}
