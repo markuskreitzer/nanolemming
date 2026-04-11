@@ -96,7 +96,7 @@ fn update_audio(
         // Switch songs on phase transitions
         if game.phase != prev_phase {
             match game.phase {
-                game::GamePhase::Title | game::GamePhase::LevelSelect
+                game::GamePhase::Title | game::GamePhase::Help | game::GamePhase::LevelSelect
                 | game::GamePhase::LevelComplete | game::GamePhase::LevelFailed
                 | game::GamePhase::GameWon => {
                     eng.set_song(&music::TITLE_SONG);

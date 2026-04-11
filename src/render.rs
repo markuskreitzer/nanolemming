@@ -39,6 +39,7 @@ pub const HUD_H: usize = 40;
 pub fn render(buf: &mut [u32], game: &GameState) {
     match game.phase {
         GamePhase::Title => render_title(buf, game),
+        GamePhase::Help => render_help(buf, game),
         GamePhase::LevelSelect => render_level_select(buf, game),
         GamePhase::Playing => render_playing(buf, game),
         GamePhase::Paused => render_playing_with_overlay(buf, game),
@@ -545,6 +546,40 @@ fn render_playing_with_overlay(buf: &mut [u32], game: &GameState) {
     font::draw_text(buf, SCREEN_W, "CLICK TO ASSIGN SKILLS", 38, 14, 0xAABBCC);
 }
 
+fn render_help(buf: &mut [u32], game: &GameState) {
+    clear(buf, 0x000830);
+
+    font::draw_text(buf, SCREEN_W, "SKILLS GUIDE", 100, 5, 0x00FF44);
+    draw_rect(buf, 40, 17, SCREEN_W - 80, 1, 0x333366);
+
+    let skills: [(&str, &str); 8] = [
+        ("1 CLIMBER",  "WALKS UP WALLS"),
+        ("2 FLOATER",  "SAFE LANDING"),
+        ("3 EXPLODER", "DESTROYS TERRAIN"),
+        ("4 BLOCKER",  "STOPS OTHERS"),
+        ("5 BUILDER",  "BUILDS STAIRS"),
+        ("6 BASHER",   "DIGS SIDEWAYS"),
+        ("7 MINER",    "DIGS DIAGONAL"),
+        ("8 DIGGER",   "DIGS STRAIGHT DOWN"),
+    ];
+
+    for (i, (name, desc)) in skills.iter().enumerate() {
+        let y = 24 + i * 20;
+        // Draw the skill sprite
+        let sprite_idx = ui::SKILL_SPRITE_MAP[i];
+        let frames = sprites::get_sprite_frames(sprite_idx);
+        let frame = (game.tick_counter / 10) as usize % frames.len();
+        draw_sprite(buf, &frames[frame], 20, y as i16, false);
+
+        // Skill name
+        font::draw_text(buf, SCREEN_W, name, 35, y as usize + 1, 0xFFFF88);
+        // Description
+        font::draw_text(buf, SCREEN_W, desc, 130, y as usize + 1, 0xAAAAAA);
+    }
+
+    font::draw_text(buf, SCREEN_W, "PRESS ENTER OR ESC TO GO BACK", 30, 188, 0x888888);
+}
+
 fn render_title(buf: &mut [u32], game: &GameState) {
     clear(buf, 0x000830);
 
@@ -577,7 +612,8 @@ fn render_title(buf: &mut [u32], game: &GameState) {
     draw_rect(buf, 40, 62, SCREEN_W - 80, 1, 0x333366);
 
     // Instructions
-    font::draw_text(buf, SCREEN_W, "PRESS ENTER TO START", 60, 115, 0xFFFF88);
+    font::draw_text(buf, SCREEN_W, "PRESS ENTER TO START", 60, 112, 0xFFFF88);
+    font::draw_text(buf, SCREEN_W, "H: SKILLS GUIDE", 82, 125, 0x6688AA);
 
     font::draw_text(buf, SCREEN_W, "1-8: SELECT SKILL", 75, 138, 0x888888);
     font::draw_text(buf, SCREEN_W, "CLICK: ASSIGN TO LEMMING", 48, 148, 0x888888);
@@ -677,7 +713,7 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
 
         if unlocked {
             let name = crate::levels::LEVELS[i].name;
-            let end = name.len().min(10);
+            let end = name.len().min(8);
             font::draw_text(buf, SCREEN_W, &name[..end], x + 2, y + ch - 7, 0xDDDDDD);
             // Completion star
             if i < 32 && game.levels_completed & (1 << i) != 0 {
@@ -688,18 +724,18 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
         }
     }
 
-    font::draw_text(buf, SCREEN_W, "ARROWS: SELECT", 20, 165, 0x888888);
-    font::draw_text(buf, SCREEN_W, "ENTER: PLAY", 20, 175, 0x888888);
-    font::draw_text(buf, SCREEN_W, "ESC: BACK", 20, 185, 0x888888);
+    // Navigation help
+    draw_rect(buf, 0, 150, SCREEN_W, 1, 0x333366);
+    font::draw_text(buf, SCREEN_W, "ARROWS:SELECT  ENTER:PLAY  ESC:BACK", 18, 155, 0x666688);
 
     if game.selected_level <= game.levels_unlocked {
         use core::fmt::Write;
         let mut sbuf = StackBuf::new();
         let def = &crate::levels::LEVELS[game.selected_level];
-        let _ = write!(sbuf, "LEMMINGS: {}  SAVE: {}  TIME: {}:{:02}",
+        let _ = write!(sbuf, "LEMMINGS:{}  SAVE:{}  TIME:{}:{:02}",
             def.num_lemmings, def.save_requirement,
             def.time_limit_secs / 60, def.time_limit_secs % 60);
-        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 120, 170, 0xCCCCCC);
+        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 5, 168, 0xCCCCCC);
 
         sbuf.clear();
         for (j, &count) in def.skill_counts.iter().enumerate() {
@@ -709,7 +745,7 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
             }
         }
         if sbuf.len == 0 { let _ = write!(sbuf, "NONE"); }
-        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 120, 180, 0x88AA88);
+        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 5, 180, 0x88AA88);
     }
 }
 

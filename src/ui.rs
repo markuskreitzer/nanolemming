@@ -3,11 +3,11 @@ use crate::render::HUD_Y;
 pub const SKILL_NAMES: [&str; 8] = ["CLM", "FLT", "EXP", "BLK", "BLD", "BSH", "MIN", "DIG"];
 
 // Level select grid layout (shared between rendering and click detection)
-pub const LS_COLS: usize = 5;
-pub const LS_CELL_W: usize = 60;
-pub const LS_CELL_H: usize = 32;
-pub const LS_START_X: usize = 10;
-pub const LS_START_Y: usize = 30;
+pub const LS_COLS: usize = 6;
+pub const LS_CELL_W: usize = 50;
+pub const LS_CELL_H: usize = 30;
+pub const LS_START_X: usize = 8;
+pub const LS_START_Y: usize = 26;
 
 pub const BTN_W: usize = 34;
 pub const BTN_H: usize = 18;

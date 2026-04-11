@@ -34,6 +34,7 @@ pub struct GameInput {
 #[derive(Clone, Copy, PartialEq)]
 pub enum GamePhase {
     Title,
+    Help,
     LevelSelect,
     Playing,
     Paused,
@@ -218,6 +219,11 @@ impl GameState {
 
         match self.phase {
             GamePhase::Title => self.update_title(input),
+            GamePhase::Help => {
+                if input.escape || input.enter {
+                    self.phase = GamePhase::Title;
+                }
+            }
             GamePhase::LevelSelect => self.update_level_select(input),
             GamePhase::Playing => self.update_playing(input),
             GamePhase::Paused => self.update_paused(input),
@@ -243,6 +249,9 @@ impl GameState {
         }
         if input.escape {
             self.phase = GamePhase::Quit;
+        }
+        if input.typed_letter == Some(b'H') {
+            self.phase = GamePhase::Help;
         }
     }
 
