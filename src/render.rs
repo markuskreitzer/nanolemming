@@ -469,6 +469,23 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
         }
     }
 
+    // Distant background silhouette (mountains/hills) — subtle parallax
+    let bg_color = darken(brighten(color::SKY_GRADIENTS[style_idx].1, 10), 5);
+    // Parallax: background scrolls at 1/4 speed
+    let bg_scroll = (game.scroll_x / 4) as usize;
+    for x in 0..SCREEN_W {
+        // Generate a rolling hill profile using simple hash
+        let wx = (x + bg_scroll) as u32;
+        let h1 = ((wx.wrapping_mul(37) ^ wx.wrapping_mul(7)) % 25) as usize;
+        let h2 = (((wx / 3).wrapping_mul(53)) % 20) as usize;
+        let height = 130usize.saturating_sub(h1 + h2 / 2);
+        for y in height..PLAY_H.min(145) {
+            if !game.terrain.is_solid(x as i16 + game.scroll_x, y as i16) {
+                buf[y * SCREEN_W + x] = bg_color;
+            }
+        }
+    }
+
     render_terrain(buf, game);
     render_entry_exit(buf, game);
     render_lemmings(buf, game);
