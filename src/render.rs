@@ -586,9 +586,43 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
     render_cursor(buf, game);
     render_hud(buf, game);
 
-    // Countdown overlay
+    // Level intro / countdown overlay
     if game.countdown > 0 {
-        // countdown runs at 20 ticks/sec
+        // Semi-transparent info panel
+        draw_rect(buf, 40, 30, 240, 100, 0x000020);
+        draw_rect_outline(buf, 40, 30, 240, 100, 0x445588);
+
+        // Level name (large)
+        let name = game.level_name;
+        let nx = (SCREEN_W - name.len() * 10) / 2;
+        draw_big_text(buf, name, nx, 35, 0x00FF44);
+
+        // Level number
+        use core::fmt::Write;
+        let mut ibuf = StackBuf::new();
+        let _ = write!(ibuf, "LEVEL {}", game.current_level + 1);
+        let lx = (SCREEN_W - ibuf.len * 5) / 2;
+        font::draw_text(buf, SCREEN_W, ibuf.as_str(), lx, 52, 0x888888);
+
+        // Save requirement
+        ibuf.clear();
+        let _ = write!(ibuf, "SAVE {} OF {} LEMMINGS", game.save_requirement, game.total_lemmings);
+        let sx = (SCREEN_W - ibuf.len * 5) / 2;
+        font::draw_text(buf, SCREEN_W, ibuf.as_str(), sx, 68, 0xCCCCCC);
+
+        // Available skills summary
+        ibuf.clear();
+        for (j, &count) in game.skill_counts.iter().enumerate() {
+            if count > 0 {
+                if ibuf.len > 0 { let _ = write!(ibuf, " "); }
+                let _ = write!(ibuf, "{}:{}", ui::SKILL_NAMES[j], count);
+            }
+        }
+        if ibuf.len == 0 { let _ = write!(ibuf, "NO SKILLS"); }
+        let kx = (SCREEN_W - ibuf.len * 5) / 2;
+        font::draw_text(buf, SCREEN_W, ibuf.as_str(), kx, 82, 0x88AACC);
+
+        // Countdown label
         let label = if game.countdown > 30 {
             "GET SET..."
         } else if game.countdown > 15 {
@@ -596,12 +630,14 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
         } else {
             "GO!"
         };
-        let tx = (SCREEN_W - label.len() * 10) / 2;
-        draw_big_text(buf, label, tx, 65, 0xFFFF44);
-        // Level name
-        let name = game.level_name;
-        let nx = (SCREEN_W - name.len() * 5) / 2;
-        font::draw_text(buf, SCREEN_W, name, nx, 55, 0xCCCCCC);
+        let tx = (SCREEN_W - label.len() * 5) / 2;
+        font::draw_text(buf, SCREEN_W, label, tx, 105, 0xFFFF44);
+
+        // Time limit
+        ibuf.clear();
+        let _ = write!(ibuf, "TIME: {}:{:02}", game.time_remaining / 60, game.time_remaining % 60);
+        let tmx = (SCREEN_W - ibuf.len * 5) / 2;
+        font::draw_text(buf, SCREEN_W, ibuf.as_str(), tmx, 118, 0x666688);
     }
 
     // "+1" popup near exit when lemming saved
@@ -703,10 +739,14 @@ fn render_title(buf: &mut [u32], game: &GameState) {
         }
     }
 
-    // Title - draw large by doubling pixels
+    // Title - with gentle color cycle
     let title = "NANOLEMMING";
     let tx = (SCREEN_W - title.len() * 10) / 2;
-    draw_big_text(buf, title, tx, 25, 0x00FF44);
+    let phase = game.tick_counter as f32 * 0.03;
+    let g = (200.0 + 55.0 * phase.sin()) as u32;
+    let b = (80.0 + 40.0 * (phase * 1.3).sin()) as u32;
+    let title_color = (g.min(255) << 8) | b.min(255);
+    draw_big_text(buf, title, tx, 25, title_color);
 
     // Subtitle
     let sub = "A TINY LEMMINGS GAME";
