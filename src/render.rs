@@ -57,6 +57,26 @@ pub fn render(buf: &mut [u32], game: &GameState) {
         font::draw_text(buf, SCREEN_W, msg, tx, 93, 0x44FF44);
     }
 
+    // Screen shake (shifts rows horizontally)
+    if game.screen_shake > 0 {
+        let intensity = game.screen_shake as i32;
+        for y in 0..SCREEN_H {
+            let offset = ((y as i32 + game.tick_counter as i32) * 7 % (intensity * 2 + 1)) - intensity;
+            if offset != 0 {
+                let row_start = y * SCREEN_W;
+                if offset > 0 {
+                    let off = offset as usize;
+                    buf.copy_within(row_start..row_start + SCREEN_W - off, row_start + off);
+                    for x in 0..off { buf[row_start + x] = 0; }
+                } else {
+                    let off = (-offset) as usize;
+                    buf.copy_within(row_start + off..row_start + SCREEN_W, row_start);
+                    for x in SCREEN_W - off..SCREEN_W { buf[row_start + x] = 0; }
+                }
+            }
+        }
+    }
+
     // Fade-in overlay (darkens screen, diminishes over time)
     if game.fade > 0 {
         let darkness = game.fade as u32;

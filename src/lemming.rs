@@ -329,10 +329,13 @@ impl Lemming {
             let brick_y = self.y - 1;
 
             // Place a 6-pixel-wide brick ahead
+            // Last 3 bricks use brighter material as "running out" warning
+            let remaining = BUILDER_STEPS - self.action_counter;
+            let brick_mat = if remaining <= 3 { 5 } else { 6 };
             for i in 0..6 {
                 let bx = self.x + dx * i;
                 if !terrain.is_solid(bx, brick_y) {
-                    terrain.set(bx, brick_y, 6); // built terrain uses material 6 (light color)
+                    terrain.set(bx, brick_y, brick_mat);
                 }
             }
 

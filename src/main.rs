@@ -26,6 +26,8 @@ fn main() {
         SCREEN_H,
         WindowOptions {
             scale: Scale::X4,
+            resize: true,
+            scale_mode: minifb::ScaleMode::AspectRatioStretch,
             ..WindowOptions::default()
         },
     )

@@ -99,6 +99,7 @@ pub struct GameState {
     pub countdown: u16,
     pub flash_msg: &'static str,
     pub flash_timer: u8,
+    pub screen_shake: u8, // intensity, decays each frame
 }
 
 #[derive(Clone, Copy)]
@@ -155,6 +156,7 @@ impl GameState {
             countdown: 0,
             flash_msg: "",
             flash_timer: 0,
+            screen_shake: 0,
         }
     }
 
@@ -202,6 +204,7 @@ impl GameState {
         self.tick_counter = self.tick_counter.wrapping_add(1);
         if self.fade > 0 { self.fade -= 1; }
         if self.flash_timer > 0 { self.flash_timer -= 1; }
+        if self.screen_shake > 0 { self.screen_shake -= 1; }
         self.cursor_x = input.mouse_x;
         self.cursor_y = input.mouse_y;
 
@@ -583,6 +586,7 @@ impl GameState {
         }
         if !explosions.is_empty() {
             self.events.push(GameEvent::LemmingExploded);
+            self.screen_shake = 8;
         }
         // Detect newly saved lemmings
         if saved > self.lemmings_saved {
