@@ -567,11 +567,13 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
 
     // Countdown overlay
     if game.countdown > 0 {
-        let secs = (game.countdown / 60) + 1;
-        let label = match secs {
-            1 => "GO!",
-            2 => "READY...",
-            _ => "GET SET...",
+        // countdown runs at 20 ticks/sec
+        let label = if game.countdown > 30 {
+            "GET SET..."
+        } else if game.countdown > 15 {
+            "READY..."
+        } else {
+            "GO!"
         };
         let tx = (SCREEN_W - label.len() * 10) / 2;
         draw_big_text(buf, label, tx, 65, 0xFFFF44);

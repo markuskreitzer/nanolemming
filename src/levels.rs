@@ -43,7 +43,7 @@ fn build_3(t: &mut Terrain) {
 // Entry: (50,28) → platform y=38, fall 10px. Float 107px to ground. Safe with floater.
 fn build_4(t: &mut Terrain) {
     t.fill_rect(10, 38, 90, 8, 1);
-    t.fill_hill(55, 46, 20, 2); // smaller hill under platform
+    t.fill_hill(55, 46, 10, 2); // small hill under platform (doesn't reach entry at y=28)
     t.fill_rect(0, 145, 320, 15, 1);
     t.fill_hill(160, 145, 40, 1);
     t.fill_hill(280, 145, 25, 1);
@@ -490,7 +490,7 @@ pub const LEVELS: [LevelDef; 24] = [
         name: "BLOCK N SAVE",
         num_lemmings: 20, save_requirement: 16, release_rate: 50,
         time_limit_secs: 240, skill_counts: [0,0,0,3,0,0,0,0],
-        entry_x: 160, entry_y: 110, exit_x: 250, exit_y: 140,
+        entry_x: 160, entry_y: 100, exit_x: 250, exit_y: 140,
         terrain_width: 320, terrain_height: 160, style: 0, build_fn: build_7,
     },
     LevelDef {
@@ -554,7 +554,7 @@ pub const LEVELS: [LevelDef; 24] = [
         name: "STAIRWAY",
         num_lemmings: 10, save_requirement: 8, release_rate: 30,
         time_limit_secs: 420, skill_counts: [0,5,0,1,12,0,0,0],
-        entry_x: 30, entry_y: 135, exit_x: 290, exit_y: 50,
+        entry_x: 30, entry_y: 125, exit_x: 290, exit_y: 50,
         terrain_width: 320, terrain_height: 160, style: 3, build_fn: build_16,
     },
     LevelDef {
@@ -614,3 +614,51 @@ pub const LEVELS: [LevelDef; 24] = [
         terrain_width: 320, terrain_height: 160, style: 0, build_fn: build_24,
     },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::level::Terrain;
+
+    #[test]
+    fn all_levels_have_valid_entry_and_exit() {
+        for (i, def) in LEVELS.iter().enumerate() {
+            let mut t = Terrain::new(def.terrain_width as usize, def.terrain_height as usize);
+            (def.build_fn)(&mut t);
+
+            // Entry must NOT be inside solid terrain
+            let entry_mat = t.get(def.entry_x, def.entry_y);
+            assert_eq!(entry_mat, 0,
+                "Level {} '{}': entry ({},{}) is inside solid terrain",
+                i + 1, def.name, def.entry_x, def.entry_y);
+
+            // Entry must have solid ground within MAX_FALL_SAFE below
+            let mut found_ground = false;
+            for dy in 0..41i16 {
+                if t.is_solid(def.entry_x, def.entry_y + dy)
+                    || t.is_solid(def.entry_x - 1, def.entry_y + dy)
+                {
+                    found_ground = true;
+                    break;
+                }
+            }
+            assert!(found_ground,
+                "Level {} '{}': no ground within 40px below entry ({},{})",
+                i + 1, def.name, def.entry_x, def.entry_y);
+
+            // Exit must be near solid terrain (within 10px)
+            let mut exit_near = false;
+            for dy in -5..15i16 {
+                if t.is_solid(def.exit_x, def.exit_y + dy)
+                    || t.is_solid(def.exit_x - 1, def.exit_y + dy)
+                {
+                    exit_near = true;
+                    break;
+                }
+            }
+            assert!(exit_near,
+                "Level {} '{}': exit ({},{}) not near any ground",
+                i + 1, def.name, def.exit_x, def.exit_y);
+        }
+    }
+}

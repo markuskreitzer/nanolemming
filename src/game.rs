@@ -196,7 +196,7 @@ impl GameState {
 
         self.phase = GamePhase::Playing;
         self.fade = 20;
-        self.countdown = 90; // ~1.5 seconds at 60fps before lemmings start
+        self.countdown = 40; // 2 seconds at 20 game ticks/sec
     }
 
     pub fn update(&mut self, input: &GameInput) {
@@ -471,30 +471,30 @@ impl GameState {
 
         self.update_controls(input);
 
+        // Game logic only runs every TICK_RATE frames (or every frame when fast-forwarding)
+        if self.tick_counter % TICK_RATE != 0 && !input.speed_up {
+            return;
+        }
+
         // Fast-forward: run multiple game ticks when Space is held
         let ticks_this_frame = if input.speed_up { 3 } else { 1 };
 
         for _ in 0..ticks_this_frame {
-            // Game logic only runs every TICK_RATE frames
-            if self.tick_counter % TICK_RATE != 0 && !input.speed_up {
-                return;
-            }
-
             self.release_lemmings();
             self.handle_nuking();
             self.update_lemmings();
             self.update_status();
-
-            // Timer countdown (tick_counter runs at 60fps)
-            if self.tick_counter % 60 == 0 && self.time_remaining > 0 {
-                self.time_remaining -= 1;
-            }
-
             self.check_win_condition();
 
             if self.phase != GamePhase::Playing {
                 break;
             }
+        }
+
+        // Timer countdown — once per display frame, not per game tick
+        // (fast-forward speeds up lemmings but not the clock)
+        if self.tick_counter % 60 == 0 && self.time_remaining > 0 {
+            self.time_remaining -= 1;
         }
     }
 
@@ -610,6 +610,15 @@ impl GameState {
     }
 
     fn check_win_condition(&mut self) {
+        // Detect hopeless situation: max possible saves < requirement
+        let max_possible = self.lemmings_saved
+            + self.lemmings_out
+            + (self.total_lemmings - self.lemmings_released);
+        if max_possible < self.save_requirement && self.flash_timer == 0 && !self.nuking {
+            self.flash_msg = "CAN'T WIN - R:RETRY F12:NUKE";
+            self.flash_timer = 60;
+        }
+
         let all_done = self.lemmings_released == self.total_lemmings && self.lemmings_out == 0;
         let time_up = self.time_remaining == 0;
         if all_done || time_up {
