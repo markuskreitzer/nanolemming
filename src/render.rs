@@ -760,10 +760,20 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
             let name = crate::levels::LEVELS[i].name;
             let end = name.len().min(8);
             font::draw_text(buf, SCREEN_W, &name[..end], x + 2, y + ch - 7, 0xDDDDDD);
-            // Completion star
+            // Completion star + difficulty dot
             if i < 32 && game.levels_completed & (1 << i) != 0 {
                 font::draw_text(buf, SCREEN_W, "*", x + cw - 6, y + 2, 0xFFDD44);
             }
+            // Difficulty indicator (based on save %)
+            let def = &crate::levels::LEVELS[i];
+            let save_pct = def.save_requirement as u32 * 100 / def.num_lemmings.max(1) as u32;
+            let diff_color = if save_pct >= 80 { 0xFF4444 } // hard (red)
+                else if save_pct >= 60 { 0xFFAA44 } // medium (orange)
+                else { 0x44DD44 }; // easy (green)
+            draw_pixel(buf, (x + cw - 3) as i16, (y + ch - 3) as i16, diff_color);
+            draw_pixel(buf, (x + cw - 2) as i16, (y + ch - 3) as i16, diff_color);
+            draw_pixel(buf, (x + cw - 3) as i16, (y + ch - 2) as i16, diff_color);
+            draw_pixel(buf, (x + cw - 2) as i16, (y + ch - 2) as i16, diff_color);
         } else {
             font::draw_text(buf, SCREEN_W, "LOCKED", x + 2, y + ch - 7, 0x333344);
         }
@@ -777,10 +787,15 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
         use core::fmt::Write;
         let mut sbuf = StackBuf::new();
         let def = &crate::levels::LEVELS[game.selected_level];
-        let _ = write!(sbuf, "LEMMINGS:{}  SAVE:{}  TIME:{}:{:02}",
-            def.num_lemmings, def.save_requirement,
+        let save_pct = def.save_requirement as u32 * 100 / def.num_lemmings.max(1) as u32;
+        let diff_label = if save_pct >= 80 { "HARD" } else if save_pct >= 60 { "MEDIUM" } else { "EASY" };
+        let diff_color = if save_pct >= 80 { 0xFF4444 } else if save_pct >= 60 { 0xFFAA44 } else { 0x44DD44 };
+
+        let _ = write!(sbuf, "{}  SAVE:{}/{}  {}:{:02}",
+            def.name, def.save_requirement, def.num_lemmings,
             def.time_limit_secs / 60, def.time_limit_secs % 60);
-        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 5, 168, 0xCCCCCC);
+        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 5, 165, 0xCCCCCC);
+        font::draw_text(buf, SCREEN_W, diff_label, SCREEN_W - diff_label.len() * 5 - 5, 165, diff_color);
 
         sbuf.clear();
         for (j, &count) in def.skill_counts.iter().enumerate() {
@@ -790,7 +805,7 @@ fn render_level_select(buf: &mut [u32], game: &GameState) {
             }
         }
         if sbuf.len == 0 { let _ = write!(sbuf, "NONE"); }
-        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 5, 180, 0x88AA88);
+        font::draw_text(buf, SCREEN_W, sbuf.as_str(), 5, 178, 0x88AA88);
     }
 }
 
