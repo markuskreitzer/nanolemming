@@ -138,20 +138,29 @@ fn build_10(t: &mut Terrain) {
 // Island 1 surface at y=45. Entry at (40,35), fall 10px to y=45. Safe.
 // Build between islands. Float for safety.
 fn build_11(t: &mut Terrain) {
-    // Island 1 (entry) — rect only, no hill above entry
+    // Island 1 (entry) — floating in the sky
     t.fill_rect(10, 45, 70, 12, 1);
-    t.fill_hill(45, 57, 20, 2); // hill BELOW the platform
-    // Island 2
+    t.fill_hill(45, 57, 22, 2);
+    t.fill_hill(30, 57, 15, 2);
+    t.fill_hill(60, 57, 12, 2);
+    // Island 2 — with a tree
     t.fill_rect(110, 75, 50, 10, 1);
-    t.fill_hill(135, 85, 15, 2);
-    // Island 3
+    t.fill_hill(135, 85, 18, 2);
+    t.fill_rect(133, 55, 4, 20, 5); // tiny tree trunk
+    t.fill_circle(135, 50, 8, 4);   // canopy
+    // Island 3 — stepping stone
     t.fill_rect(190, 100, 30, 8, 3);
-    // Island 4 (exit)
+    t.fill_hill(205, 108, 10, 3);
+    // Island 4 (exit) — grand
     t.fill_rect(240, 115, 70, 12, 1);
-    t.fill_hill(275, 127, 20, 2);
-    // Decoration
-    t.fill_circle(170, 50, 3, 3);
-    t.fill_circle(230, 80, 4, 3);
+    t.fill_hill(275, 127, 22, 2);
+    t.fill_hill(255, 127, 15, 2);
+    // Floating clouds/rocks
+    t.fill_circle(170, 45, 5, 6);
+    t.fill_circle(175, 42, 4, 6);
+    t.fill_circle(100, 30, 3, 6);
+    t.fill_circle(260, 60, 4, 6);
+    // Mist at bottom
     t.fill_rect(0, 155, 320, 5, 6);
 }
 

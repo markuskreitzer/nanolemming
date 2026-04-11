@@ -332,7 +332,7 @@ impl Lemming {
             for i in 0..6 {
                 let bx = self.x + dx * i;
                 if !terrain.is_solid(bx, brick_y) {
-                    terrain.set(bx, brick_y, 3); // use material 3 for built terrain
+                    terrain.set(bx, brick_y, 6); // built terrain uses material 6 (light color)
                 }
             }
 
