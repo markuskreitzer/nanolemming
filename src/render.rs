@@ -512,6 +512,25 @@ fn render_playing(buf: &mut [u32], game: &GameState) {
         }
     }
 
+    // Drifting clouds (subtle, very slow movement)
+    let cloud_color = brighten(bot, 8);
+    let cloud_offset = (game.tick_counter as f32 * 0.05) % (SCREEN_W as f32 * 2.0);
+    for ci in 0..4u32 {
+        let cx = ((ci as f32 * 89.0 + cloud_offset) % (SCREEN_W as f32 + 60.0)) - 30.0;
+        let cy = 20.0 + ci as f32 * 22.0;
+        let cw = 20 + (ci * 7 % 15) as i16;
+        for dy in 0..4i16 {
+            let row_w = cw - dy.abs() * 3;
+            for dx in -row_w..=row_w {
+                let px = cx as i16 + dx;
+                let py = cy as i16 + dy;
+                if px >= 0 && px < SCREEN_W as i16 && py >= 0 && py < PLAY_H as i16 {
+                    buf[py as usize * SCREEN_W + px as usize] = cloud_color;
+                }
+            }
+        }
+    }
+
     // Stars (deterministic, twinkling)
     for i in 0..50u32 {
         let sx = ((i * 97 + 13) % SCREEN_W as u32) as i16;
