@@ -605,4 +605,54 @@ mod tests {
         assert!(!lem.alive);
         assert!(lem.saved);
     }
+
+    #[test]
+    fn walks_down_slope() {
+        let mut t = Terrain::new(200, 80);
+        // Create a 1-pixel step down at x=60
+        t.fill_rect(0, 60, 60, 20, 1);  // left ground at y=60
+        t.fill_rect(60, 61, 140, 19, 1); // right ground at y=61 (1px lower)
+        let mut lem = Lemming::new(58, 60);
+        lem.state = State::Walking;
+        lem.dir = Dir::Right;
+
+        for _ in 0..10 {
+            lem.update(&mut t);
+        }
+        // Should have snapped down to the lower ground
+        assert_eq!(lem.y, 61, "lemming should snap to 1px lower ground");
+        assert_eq!(lem.state, State::Walking);
+    }
+
+    #[test]
+    fn builder_places_bricks() {
+        let (mut t, mut lem) = setup_walking(60);
+        assert!(lem.assign_skill(4)); // builder
+        assert_eq!(lem.state, State::Building);
+
+        let start_x = lem.x;
+        for _ in 0..100 {
+            lem.update(&mut t);
+            if lem.state == State::Walking { break; }
+        }
+        // Builder should have placed terrain and moved forward
+        assert_eq!(lem.state, State::Walking, "builder should finish and walk");
+        assert!(lem.x > start_x, "builder should have moved forward");
+        // Check that some terrain was placed
+        assert!(t.is_solid(start_x + 2, 59), "builder should place terrain");
+    }
+
+    #[test]
+    fn blocker_stays_put() {
+        let (mut t, mut lem) = setup_walking(60);
+        let start_x = lem.x;
+        assert!(lem.assign_skill(3)); // blocker
+        assert_eq!(lem.state, State::Blocking);
+
+        for _ in 0..20 {
+            lem.update(&mut t);
+        }
+        assert_eq!(lem.x, start_x, "blocker should not move");
+        assert_eq!(lem.state, State::Blocking);
+    }
 }

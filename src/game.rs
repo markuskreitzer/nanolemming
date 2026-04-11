@@ -348,13 +348,13 @@ impl GameState {
             self.selected_level -= 1;
         }
         if input.nav_down {
-            let next = self.selected_level + 5;
+            let next = self.selected_level + ui::LS_COLS;
             if next <= max_sel {
                 self.selected_level = next;
             }
         }
-        if input.nav_up && self.selected_level >= 5 {
-            self.selected_level -= 5;
+        if input.nav_up && self.selected_level >= ui::LS_COLS {
+            self.selected_level -= ui::LS_COLS;
         }
 
         // Click on a level
