@@ -75,3 +75,50 @@ pub fn steel_in_region(terrain: &Terrain, x: i16, y: i16, w: i16, h: i16) -> boo
     }
     false
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::level::Terrain;
+
+    fn ground_at(y: i16) -> Terrain {
+        let mut t = Terrain::new(100, 60);
+        t.fill_rect(0, y, 100, 10, 1);
+        t
+    }
+
+    #[test]
+    fn ground_detection() {
+        let t = ground_at(50);
+        assert!(has_ground(&t, 10, 50));
+        assert!(!has_ground(&t, 10, 49));
+    }
+
+    #[test]
+    fn wall_detection() {
+        let mut t = ground_at(50);
+        t.fill_rect(50, 30, 5, 20, 2);
+        assert!(wall_ahead(&t, 49, 50, 1));
+        assert!(!wall_ahead(&t, 39, 50, 1));
+    }
+
+    #[test]
+    fn step_flat() {
+        let t = ground_at(50);
+        assert_eq!(step_height(&t, 10, 50, 1), 0);
+    }
+
+    #[test]
+    fn step_one_pixel() {
+        let mut t = Terrain::new(100, 60);
+        t.fill_rect(0, 50, 50, 10, 1);
+        t.fill_rect(50, 49, 50, 11, 1);
+        assert_eq!(step_height(&t, 49, 50, 1), 1);
+    }
+
+    #[test]
+    fn basher_column_skips_ground() {
+        let t = ground_at(50);
+        assert!(!terrain_ahead_column(&t, 10, 50, 1, 8));
+    }
+}

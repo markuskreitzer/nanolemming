@@ -6,7 +6,7 @@ pub const BUILDER_STEPS: u8 = 12;
 pub const EXPLODE_TICKS: u16 = 100; // 5 seconds at 20 game ticks/sec
 pub const EXPLODE_RADIUS: u16 = 14;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum State {
     Walking,
     Falling,
@@ -41,7 +41,7 @@ impl State {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Dir {
     Left,
     Right,
@@ -481,5 +481,128 @@ impl Lemming {
             self.saved = true;
             self.state = State::Dead;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::level::Terrain;
+
+    fn setup_walking(ground_y: i16) -> (Terrain, Lemming) {
+        let mut t = Terrain::new(200, 80);
+        t.fill_rect(0, ground_y, 200, 20, 1);
+        let mut lem = Lemming::new(50, ground_y);
+        lem.state = State::Walking;
+        lem.dir = Dir::Right;
+        (t, lem)
+    }
+
+    #[test]
+    fn walking_moves_forward() {
+        let (mut t, mut lem) = setup_walking(60);
+        let start_x = lem.x;
+        lem.update(&mut t);
+        assert_eq!(lem.state, State::Walking);
+        assert!(lem.x > start_x);
+    }
+
+    #[test]
+    fn walking_turns_at_wall() {
+        let (mut t, mut lem) = setup_walking(60);
+        t.fill_rect(55, 40, 5, 20, 2); // wall at x=55..59
+        lem.x = 54; // one pixel from wall
+        // Walk into the wall — may take a tick or two
+        for _ in 0..5 {
+            lem.update(&mut t);
+        }
+        assert_eq!(lem.dir, Dir::Left);
+    }
+
+    #[test]
+    fn safe_fall_survives() {
+        let mut t = Terrain::new(100, 80);
+        t.fill_rect(0, 70, 100, 10, 1);
+        let mut lem = Lemming::new(50, 30);
+        lem.state = State::Falling;
+
+        for _ in 0..100 {
+            lem.update(&mut t);
+            if lem.state != State::Falling { break; }
+        }
+        assert_eq!(lem.state, State::Walking);
+        assert!(lem.alive);
+    }
+
+    #[test]
+    fn lethal_fall_kills() {
+        let mut t = Terrain::new(100, 100);
+        t.fill_rect(0, 90, 100, 10, 1);
+        let mut lem = Lemming::new(50, 10);
+        lem.state = State::Falling;
+
+        for _ in 0..200 {
+            lem.update(&mut t);
+            if lem.state == State::Dying || !lem.alive { break; }
+        }
+        assert_eq!(lem.state, State::Dying);
+    }
+
+    #[test]
+    fn floater_survives_lethal_fall() {
+        let mut t = Terrain::new(100, 100);
+        t.fill_rect(0, 90, 100, 10, 1);
+        let mut lem = Lemming::new(50, 10);
+        lem.state = State::Falling;
+        lem.permanent_skills = PERM_FLOATER;
+
+        for _ in 0..400 {
+            lem.update(&mut t);
+            if lem.state == State::Walking { break; }
+        }
+        assert_eq!(lem.state, State::Walking);
+        assert!(lem.alive);
+    }
+
+    #[test]
+    fn digger_removes_terrain() {
+        let (mut t, mut lem) = setup_walking(60);
+        assert!(lem.assign_skill(7));
+        assert_eq!(lem.state, State::Digging);
+
+        for _ in 0..50 {
+            lem.update(&mut t);
+        }
+        assert!(!t.is_solid(50, 60));
+    }
+
+    #[test]
+    fn climber_is_permanent() {
+        let (_, mut lem) = setup_walking(60);
+        assert!(lem.assign_skill(0));
+        assert!(lem.is_climber());
+        assert_eq!(lem.state, State::Walking);
+        assert!(!lem.assign_skill(0)); // can't assign twice
+    }
+
+    #[test]
+    fn cant_assign_action_while_falling() {
+        let (_, mut lem) = setup_walking(60);
+        lem.state = State::Falling;
+        assert!(!lem.assign_skill(7)); // can't dig while falling
+    }
+
+    #[test]
+    fn exiting_marks_saved() {
+        let (mut t, mut lem) = setup_walking(60);
+        lem.state = State::Exiting;
+        lem.anim_frame = 0;
+
+        for _ in 0..100 {
+            lem.update(&mut t);
+            if !lem.alive { break; }
+        }
+        assert!(!lem.alive);
+        assert!(lem.saved);
     }
 }
