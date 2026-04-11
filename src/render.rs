@@ -55,6 +55,17 @@ pub fn render(buf: &mut [u32], game: &GameState) {
         draw_rect(buf, tx.saturating_sub(4), 90, msg.len() * 5 + 8, 14, 0x004400);
         font::draw_text(buf, SCREEN_W, msg, tx, 93, 0x44FF44);
     }
+
+    // Fade-in overlay (darkens screen, diminishes over time)
+    if game.fade > 0 {
+        let darkness = game.fade as u32;
+        for pixel in buf.iter_mut() {
+            let r = ((*pixel >> 16) & 0xFF).saturating_sub(darkness * 13);
+            let g = ((*pixel >> 8) & 0xFF).saturating_sub(darkness * 13);
+            let b = (*pixel & 0xFF).saturating_sub(darkness * 13);
+            *pixel = (r << 16) | (g << 8) | b;
+        }
+    }
 }
 
 fn clear(buf: &mut [u32], color: u32) {
@@ -189,18 +200,29 @@ fn render_entry_exit(buf: &mut [u32], game: &GameState) {
     draw_pixel(buf, ex + 7, ey + 8, 0xFFFF88);
     draw_pixel(buf, ex + 8, ey + 8, 0xFFFF88);
 
-    // Draw exit - archway with flag
+    // Draw exit - archway with pulsing glow
     let xx = game.exit_x - scroll - 7;
     let xy = game.exit_y - 16;
+
+    // Pulsing glow around exit
+    let pulse = ((game.tick_counter as f32 / 15.0).sin() * 0.5 + 0.5) as u32;
+    let glow_g = 0x22 + pulse * 0x22;
+    let glow_color = (glow_g << 8) | 0x002200;
+
+    // Glow aura (larger rect behind the exit)
+    draw_rect(buf, (xx - 2).max(0) as usize, (xy - 2).max(0) as usize, 18, 20, glow_color);
+
     // Pillars
     draw_rect(buf, xx.max(0) as usize, (xy + 4).max(0) as usize, 3, 12, color::EXIT_COLOR);
     draw_rect(buf, (xx + 11).max(0) as usize, (xy + 4).max(0) as usize, 3, 12, color::EXIT_COLOR);
     // Arch top
     draw_rect(buf, xx.max(0) as usize, xy.max(0) as usize, 14, 4, color::EXIT_COLOR);
-    // Inner dark
-    draw_rect(buf, (xx + 3).max(0) as usize, (xy + 4).max(0) as usize, 8, 12, 0x115511);
+    // Inner dark opening
+    draw_rect(buf, (xx + 3).max(0) as usize, (xy + 4).max(0) as usize, 8, 12, 0x113311);
     // "EXIT" text
-    font::draw_text(buf, SCREEN_W, "EXIT", (xx + 1).max(0) as usize, (xy + 1).max(0) as usize, 0xFFFF88);
+    let text_bright = 0xCC + (pulse * 0x33) as u32;
+    let text_color = (text_bright << 8) | (text_bright << 16) | 0x44;
+    font::draw_text(buf, SCREEN_W, "EXIT", (xx + 1).max(0) as usize, (xy + 1).max(0) as usize, text_color);
 }
 
 fn render_lemmings(buf: &mut [u32], game: &GameState) {
@@ -490,8 +512,8 @@ fn render_title(buf: &mut [u32], game: &GameState) {
     font::draw_text(buf, SCREEN_W, "1-8: SELECT SKILL", 75, 138, 0x888888);
     font::draw_text(buf, SCREEN_W, "CLICK: ASSIGN TO LEMMING", 48, 148, 0x888888);
     font::draw_text(buf, SCREEN_W, "P: PAUSE   ESC: BACK", 60, 158, 0x888888);
-    font::draw_text(buf, SCREEN_W, "+/-: RATE  M: MUSIC", 60, 168, 0x888888);
-    font::draw_text(buf, SCREEN_W, "RIGHT-CLICK: CYCLE TARGET", 45, 178, 0x666666);
+    font::draw_text(buf, SCREEN_W, "+/-: RATE   M: MUSIC", 58, 168, 0x888888);
+    font::draw_text(buf, SCREEN_W, "SPACE: FAST  RCLICK: CYCLE", 43, 178, 0x666666);
 }
 
 fn draw_big_text(buf: &mut [u32], text: &str, x: usize, y: usize, color: u32) {

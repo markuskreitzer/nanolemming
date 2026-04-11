@@ -64,6 +64,7 @@ fn main() {
             rate_down: input.rate_down,
             escape: input.escape,
             enter: input.enter,
+            speed_up: input.speed_up,
             typed_letter: input.pressed_letter(&window),
         };
 

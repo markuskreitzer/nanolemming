@@ -27,6 +27,7 @@ pub struct GameInput {
     pub rate_down: bool,
     pub escape: bool,
     pub enter: bool,
+    pub speed_up: bool,
     pub typed_letter: Option<u8>,
 }
 
@@ -53,6 +54,7 @@ pub struct Particle {
 
 pub struct GameState {
     pub phase: GamePhase,
+    pub fade: u8, // 0=no fade, 1-20=fading in (higher=more visible)
     pub current_level: usize,
     pub levels_unlocked: usize,
     pub selected_level: usize,
@@ -108,6 +110,7 @@ impl GameState {
         let levels_unlocked = Self::load_progress();
         Self {
             phase: GamePhase::Title,
+            fade: 0,
             current_level: 0,
             levels_unlocked,
             selected_level: 0,
@@ -181,11 +184,13 @@ impl GameState {
         self.scroll_x = (self.entry_x - SCREEN_W as i16 / 2).max(0);
 
         self.phase = GamePhase::Playing;
+        self.fade = 20; // Start with screen dark, fade in
     }
 
     pub fn update(&mut self, input: &GameInput) {
         self.events.clear();
         self.tick_counter = self.tick_counter.wrapping_add(1);
+        if self.fade > 0 { self.fade -= 1; }
         self.cursor_x = input.mouse_x;
         self.cursor_y = input.mouse_y;
 
@@ -432,22 +437,31 @@ impl GameState {
 
         self.update_controls(input);
 
-        // Game logic only runs every TICK_RATE frames
-        if self.tick_counter % TICK_RATE != 0 {
-            return;
+        // Fast-forward: run multiple game ticks when Space is held
+        let ticks_this_frame = if input.speed_up { 3 } else { 1 };
+
+        for _ in 0..ticks_this_frame {
+            // Game logic only runs every TICK_RATE frames
+            if self.tick_counter % TICK_RATE != 0 && !input.speed_up {
+                return;
+            }
+
+            self.release_lemmings();
+            self.handle_nuking();
+            self.update_lemmings();
+            self.update_status();
+
+            // Timer countdown (tick_counter runs at 60fps)
+            if self.tick_counter % 60 == 0 && self.time_remaining > 0 {
+                self.time_remaining -= 1;
+            }
+
+            self.check_win_condition();
+
+            if self.phase != GamePhase::Playing {
+                break;
+            }
         }
-
-        self.release_lemmings();
-        self.handle_nuking();
-        self.update_lemmings();
-        self.update_status();
-
-        // Timer countdown (tick_counter runs at 60fps)
-        if self.tick_counter % 60 == 0 && self.time_remaining > 0 {
-            self.time_remaining -= 1;
-        }
-
-        self.check_win_condition();
     }
 
     fn release_lemmings(&mut self) {

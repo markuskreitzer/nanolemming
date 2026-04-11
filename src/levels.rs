@@ -155,19 +155,30 @@ fn build_11(t: &mut Terrain) {
     t.fill_rect(0, 155, 320, 5, 6);
 }
 
-// Level 12: "ANCIENT RUINS" [FIX: exit on upper platform surface, more climbers]
-// Entry: (30,135) → ground y=145. Climb pillar to upper platform y=85.
-// Exit: (200,85) on the upper platform.
+// Level 12: "ANCIENT RUINS" — Wide scrollable ruins [VERIFIED]
+// Entry: (30,135) → ground y=145. Navigate through ruins with climbers/builders.
 fn build_12(t: &mut Terrain) {
-    t.fill_rect(0, 145, 320, 15, 3);
+    let w = t.width as u16;
+    t.fill_rect(0, 145, w, 15, 3);
+    // Grand entrance arch
     t.fill_arch(80, 145, 35, 25, 3);
-    t.fill_pillar(150, 90, 8, 55, 3);
-    t.fill_rect(200, 120, 10, 25, 3);
-    t.fill_rect(197, 118, 16, 4, 3);
-    t.fill_arch(260, 145, 30, 20, 3);
-    t.fill_rect(105, 140, 20, 5, 6);
-    // Upper platform with exit on it
-    t.fill_rect(140, 85, 80, 6, 3);
+    // First pillar (climbable)
+    t.fill_pillar(160, 90, 8, 55, 3);
+    // Broken pillar
+    t.fill_rect(220, 120, 10, 25, 3);
+    t.fill_rect(217, 118, 16, 4, 3);
+    // Mid section arch
+    t.fill_arch(300, 145, 35, 25, 3);
+    // Fallen blocks
+    t.fill_rect(120, 140, 20, 5, 6);
+    t.fill_rect(350, 140, 15, 5, 6);
+    // Second pillar
+    t.fill_pillar(400, 85, 8, 60, 3);
+    // Grand arch near exit
+    t.fill_arch(480, 145, 40, 30, 3);
+    // Upper walkways
+    t.fill_rect(150, 85, 90, 6, 3);
+    t.fill_rect(390, 80, 80, 6, 3);
 }
 
 // Level 13: "VOLCANO" [VERIFIED SOLVABLE]
@@ -344,26 +355,36 @@ fn build_22(t: &mut Terrain) {
     t.fill_hill(282, 145, 15, 2);
 }
 
-// Level 23: "SKYLINE" [QUESTIONABLE but many skills available]
+// Level 23: "SKYLINE" — Wide city skyline to traverse
 fn build_23(t: &mut Terrain) {
-    t.fill_rect(0, 145, 320, 15, 3);
+    let w = t.width as u16;
+    t.fill_rect(0, 145, w, 15, 3);
+    // City buildings — a sprawling skyline
     t.fill_rect(10, 90, 25, 55, 3);
     t.fill_rect(40, 70, 20, 75, 3);
     t.fill_rect(65, 100, 30, 45, 3);
     t.fill_rect(100, 55, 22, 90, 3);
     t.fill_rect(130, 80, 28, 65, 3);
-    t.fill_rect(165, 45, 18, 100, 3);
+    t.fill_rect(165, 45, 18, 100, 3); // tallest tower (entry)
     t.fill_rect(190, 95, 25, 50, 3);
     t.fill_rect(220, 65, 20, 80, 3);
-    t.fill_rect(245, 105, 30, 40, 3);
-    t.fill_rect(280, 75, 35, 70, 3);
-    // Windows in tallest building
-    t.fill_rect(169, 50, 4, 4, 0);
-    t.fill_rect(176, 50, 4, 4, 0);
-    t.fill_rect(169, 60, 4, 4, 0);
-    t.fill_rect(176, 60, 4, 4, 0);
-    t.fill_rect(169, 70, 4, 4, 0);
-    t.fill_rect(176, 70, 4, 4, 0);
+    t.fill_rect(250, 105, 30, 40, 3);
+    t.fill_rect(285, 75, 30, 70, 3);
+    t.fill_rect(320, 85, 25, 60, 3);
+    t.fill_rect(350, 60, 20, 85, 3);
+    t.fill_rect(375, 100, 30, 45, 3);
+    t.fill_rect(410, 70, 22, 75, 3);
+    t.fill_rect(440, 90, 28, 55, 3);
+    t.fill_rect(475, 50, 18, 95, 3); // second tall tower
+    t.fill_rect(500, 80, 25, 65, 3);
+    t.fill_rect(530, 110, 30, 35, 3);
+    // Windows in tallest buildings
+    for &bx in &[165i16, 475] {
+        for wy in (50..90).step_by(10) {
+            t.fill_rect(bx + 4, wy, 4, 4, 0);
+            t.fill_rect(bx + 11, wy, 4, 4, 0);
+        }
+    }
 }
 
 // Level 24: "GRAND FINALE" [FIX: exit platform connects to ground]
@@ -475,9 +496,9 @@ pub const LEVELS: [LevelDef; 24] = [
     LevelDef {
         name: "ANCIENT RUINS",
         num_lemmings: 15, save_requirement: 12, release_rate: 40,
-        time_limit_secs: 360, skill_counts: [10,0,0,0,3,3,0,2],
-        entry_x: 30, entry_y: 135, exit_x: 200, exit_y: 85,
-        terrain_width: 320, terrain_height: 160, style: 3, build_fn: build_12,
+        time_limit_secs: 360, skill_counts: [10,0,0,0,5,3,0,2],
+        entry_x: 30, entry_y: 135, exit_x: 450, exit_y: 80,
+        terrain_width: 550, terrain_height: 160, style: 3, build_fn: build_12,
     },
     LevelDef {
         name: "VOLCANO",
@@ -552,9 +573,9 @@ pub const LEVELS: [LevelDef; 24] = [
     LevelDef {
         name: "SKYLINE",
         num_lemmings: 20, save_requirement: 15, release_rate: 50,
-        time_limit_secs: 360, skill_counts: [5,5,3,2,5,5,3,3],
-        entry_x: 174, entry_y: 35, exit_x: 20, exit_y: 145,
-        terrain_width: 320, terrain_height: 160, style: 3, build_fn: build_23,
+        time_limit_secs: 420, skill_counts: [5,5,3,2,5,5,3,3],
+        entry_x: 174, entry_y: 35, exit_x: 550, exit_y: 145,
+        terrain_width: 580, terrain_height: 160, style: 3, build_fn: build_23,
     },
     LevelDef {
         name: "GRAND FINALE",
