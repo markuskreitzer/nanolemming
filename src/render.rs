@@ -77,6 +77,27 @@ pub fn render(buf: &mut [u32], game: &GameState) {
         }
     }
 
+    // Subtle vignette (darken edges of play area for atmosphere)
+    if matches!(game.phase, GamePhase::Playing | GamePhase::Paused) {
+        for y in 0..PLAY_H {
+            for x in 0..SCREEN_W {
+                // Distance from center, normalized
+                let dx = (x as i32 - SCREEN_W as i32 / 2).abs() as u32;
+                let dy = (y as i32 - PLAY_H as i32 / 2).abs() as u32;
+                let dist = dx * dx / 64 + dy * dy / 32;
+                let darken_amt = (dist / 40).min(18) as u32;
+                if darken_amt > 2 {
+                    let idx = y * SCREEN_W + x;
+                    let c = buf[idx];
+                    let r = ((c >> 16) & 0xFF).saturating_sub(darken_amt);
+                    let g = ((c >> 8) & 0xFF).saturating_sub(darken_amt);
+                    let b = (c & 0xFF).saturating_sub(darken_amt);
+                    buf[idx] = (r << 16) | (g << 8) | b;
+                }
+            }
+        }
+    }
+
     // Fade-in overlay (darkens screen, diminishes over time)
     if game.fade > 0 {
         let darkness = game.fade as u32;

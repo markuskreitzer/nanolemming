@@ -7,13 +7,25 @@ use crate::level::{LevelDef, Terrain, STEEL};
 // Level 1: "DIG DOWN" — Intro to digging [VERIFIED SOLVABLE]
 // Entry: (160,80) → platform at y=90, fall 10px. Dig 12px, fall 38px to ground. Safe.
 fn build_1(t: &mut Terrain) {
+    // Containment walls with decorative texture
     t.fill_rect(0, 40, 8, 120, 2);
     t.fill_rect(312, 40, 8, 120, 2);
+    t.fill_rect(2, 42, 4, 5, 3);  // wall detail
+    t.fill_rect(314, 50, 4, 5, 3);
+    // Platform to dig through
     t.fill_rect(8, 90, 304, 12, 2);
-    t.fill_hill(80, 155, 30, 1);
-    t.fill_hill(160, 155, 35, 1);
-    t.fill_hill(240, 155, 28, 1);
+    // Rolling hills at bottom with varied materials
     t.fill_rect(0, 145, 320, 15, 1);
+    t.fill_hill(60, 145, 22, 1);
+    t.fill_hill(130, 145, 28, 1);
+    t.fill_hill(200, 145, 32, 1);
+    t.fill_hill(270, 145, 20, 1);
+    // Small rocks/boulders for decoration
+    t.fill_circle(40, 142, 4, 3);
+    t.fill_circle(285, 143, 3, 3);
+    // Stalactite details on containment walls
+    t.fill_stalactite(4, 40, 8, 3);
+    t.fill_stalactite(316, 42, 6, 3);
 }
 
 // Level 2: "BRIDGE GAP" — Intro to building [VERIFIED SOLVABLE]
